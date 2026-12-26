@@ -169,7 +169,7 @@ class Menus:
         messagebox.showinfo("About", f"Equation Solver\nVersion {VERSION}\n\nSolves math problems, "
                             "shows the steps and draws the result.\n\nMade by najebnader\n"
                             + (licensing.status_text() if licensing.needed() else
-                               f"License: MIT\n{PROJECT}"), parent=self.root)
+                               f"All rights reserved\n{PROJECT}"), parent=self.root)
 
     def show_version(self):
         from importlib.metadata import version

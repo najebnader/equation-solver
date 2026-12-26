@@ -141,4 +141,5 @@ plots, and Tkinter for the window.
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved, see [LICENSE](LICENSE). The program that is sold has its own agreement:
+[EULA.txt](EULA.txt).

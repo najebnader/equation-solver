@@ -29,7 +29,7 @@ the numbers and the equation change with it.**
 | --- | --- |
 | File | a new problem, save as PDF, exit |
 | Edit | undo, cut, copy, paste, select all, copy the solution |
-| Problems | the ten pages. The button with the name of the page opens the same list |
+| Problems | the ten pages. The arrow next to a page opens its topics, such as *Calculus > Formulas > Integration rules*. The button with the name of the page opens the same list |
 | Settings | the size of the text, and the page that opens first |
 | Help | about the program, its version, and this page |
 

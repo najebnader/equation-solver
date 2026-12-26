@@ -30,7 +30,8 @@ change with it. The small arrows x, y and z change only one number. This works w
     the equation in the box changes, so that its solution is where you put it
 In space, drag an empty place to turn the plot.
 
-The menus: File, Edit, Problems (the ten pages), Settings and Help. The settings are kept
+The menus: File, Edit, Problems (the ten pages, and the topics of each page behind its
+arrow), Settings and Help. The settings are kept
 in the file .equation_solver.json in your home folder.
 
 Install (once):   pip install sympy numpy scipy matplotlib
@@ -9766,7 +9767,7 @@ def open_file(path):
 # ---------------------------------------------------------------------------
 # Section 18: Graphical interface
 # ---------------------------------------------------------------------------
-VERSION, VERSION_DATE = "24", "December 2026"
+VERSION, VERSION_DATE = "25", "December 2026"
 PROJECT = "https://github.com/najebnader/equation-solver"
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".equation_solver.json")
 TEXT_SIZES = {"Small": 0.85, "Normal": 1, "Large": 1.25}
@@ -9848,6 +9849,7 @@ def main():
     # Ten pages. The button with the name of the open page shows the list of all of them
     ttk.Style().layout("Pages.TNotebook.Tab", [])       # hides the normal tabs
     page_name = tk.StringVar()
+    place = tk.StringVar()                              # the page and the topic: Calculus|Limit
     chooser = ttk.Menubutton(side, textvariable=page_name, style="Page.TMenubutton")
     chooser.pack(fill="x", pady=(0, 6))
     tabs = ttk.Notebook(side, style="Pages.TNotebook")
@@ -9875,12 +9877,39 @@ def main():
         start_page.set("Any Problem")
     tabs.select(names.index(start_page.get()))
 
+    def topics_of(name):
+        """The topics of a page: {group: [topics]}. The group "" has no arrow of its own."""
+        groups = {"Physics": PHYSICS_GROUPS, "Matrices": MATRIX_GROUPS,
+                  "Geometry": {"": SHAPES}, "Trigonometry": {"": TRIG_TOPICS},
+                  "Calculus": {"": CALCULATORS, "Formulas": CALCULUS},
+                  **dict(zip(names[6:ANY], TOOLS.values()))}
+        return groups.get(name, {})
+
     def page_list(parent):
-        """A menu with the ten pages, with a mark at the open one."""
+        """The menu with the ten pages. The arrow next to a page opens its topics."""
+        def add(menu, label, name, group="", topic=""):
+            menu.add_radiobutton(label=label, variable=place, value=f"{name}|{topic}",
+                                 command=lambda: go(name, group, topic))
         menu = tk.Menu(parent, tearoff=False)
         for name in (names[ANY], *names[:ANY]):
-            menu.add_radiobutton(label=name, variable=page_name, value=name,
-                                 command=lambda: tabs.select(names.index(page_name.get())))
+            groups = topics_of(name)
+            if not groups:
+                add(menu, name, name)
+                continue
+            inner = tk.Menu(menu, tearoff=False)
+            menu.add_cascade(label=name, menu=inner)
+            for group, topics in groups.items():
+                part = inner
+                if group:
+                    part = tk.Menu(inner, tearoff=False)
+                    if "" in groups:
+                        inner.add_separator()
+                    inner.add_cascade(label=group, menu=part)
+                for k, topic in enumerate(topics):
+                    label = topic.replace("Formulas: ", "")
+                    add(part, label[0].upper() + label[1:], name, group, topic)
+                    if k and k % 24 == 0:           # a long list goes on in a new column
+                        part.entryconfig("end", columnbreak=True)
         return menu
     chooser.config(menu=page_list(chooser))
 
@@ -10050,7 +10079,8 @@ def main():
             output.insert("end", line + "\n")
         output.config(state="disabled")
 
-    job = {"answer": None}                          # the queue for the answer that we wait for
+    job = {"answer": None, "hold": False}           # the queue for the answer that we wait for
+    skip = []                                       # go() has already opened this page
     waiting, opened = [], {0, ANY}
     shown = {}                                      # what the PDF file will say
 
@@ -10519,7 +10549,37 @@ def main():
                 messagebox.showerror("Save as PDF", f"Could not open it: {err.strerror}\n"
                                      f"The file is here:\n{path}", parent=root)
 
+    def topic_list(k):
+        """The list on page k that holds its topics, or None."""
+        return tools[k - 6][2] if 5 < k < ANY else {
+            1: shape_box, 2: topic_box, 3: calc_box, 4: phys_box, 5: matrix_box}.get(k)
+
+    def go(name, group="", topic=""):
+        """Opens a page, and one of its topics: what the menu Problems does."""
+        k, topics = names.index(name), topic_list(names.index(name))
+        if not topic or k in opened and topic == topics.get():
+            tabs.select(k)                          # what the user typed there stays
+            return
+        opened.add(k)
+        if tabs.index("current") != k:
+            skip.append(True)
+            tabs.select(k)
+        pick_first, box = {4: (pick_group, group_box), 5: (pick_matrix_group, matrix_group)}.get(
+            k, (pick_tool_group, tools[k - 6][1]) if k > 5 else (None, None))
+        if pick_first:
+            job["hold"] = True                      # do not solve the first topic of the group
+            box.set(group)
+            pick_first()
+            job["hold"] = False
+        topics.set(topic)
+        {1: pick_shape, 2: pick_topic, 3: pick_calc, 4: pick_physics, 5: pick_matrix}.get(
+            k, pick_tool)()
+
     def run(_event=None, quiet=False):
+        if job["hold"]:
+            return "break"
+        k = tabs.index("current")
+        place.set(f"{names[k]}|{topic_list(k).get() if topic_list(k) else ''}")
         root.after_idle(fit_page)
         if str(button["state"]) == "disabled":
             waiting.append(True)
@@ -10698,6 +10758,9 @@ def main():
         """The first time a tab opens, show its first item."""
         page_name.set(tabs.tab("current", "text"))
         root.title(f"Equation Solver - {page_name.get()}")
+        if skip:
+            skip.clear()
+            return
         if tabs.index("current") in opened:         # show its own result again
             run()
             return

@@ -4,7 +4,7 @@ A desktop calculator in Python that solves math problems, shows the steps and dr
 result. You can also go the other way: **drag an arrow or a solution with the mouse, and
 the numbers and the equation change with it.**
 
-![Dragging a vector, a root and a solution](docs/demo.gif)
+![Typing a problem, then dragging a root and a vector with the mouse](docs/demo.gif)
 
 ## What it does
 
@@ -33,11 +33,17 @@ the numbers and the equation change with it.**
 | Settings | colors, size of the text, font, number of digits, degrees or radians, the plot (thickness, grid, names of the curves), the PDF (paper, date, plot), the page and the window at the start, and more |
 | Help | about the program, its version, and this page |
 
+![The arrows in the menu: Calculus, Formulas, Integration rules](docs/menus.png)
+
 ### Colors
 
 A correct result is green. Red means that something is wrong or was not solved, for example
 `2 + 2 = 5`. The button **Colors** changes these colors, the background of the result and the
 colors of the curves. It also has ready sets, such as a dark one and one for color blindness.
+
+![A correct result in green and a wrong one in red](docs/right_wrong.png)
+
+![The window Colors](docs/colors.png)
 
 ## Moving things with the mouse
 
@@ -69,6 +75,8 @@ it with `sudo apt install python3-tk`. Tested with Python 3.12 on Linux.
 The program opens on the **Any Problem** page. Type a problem as the book writes it and
 press *Solve and Plot*. The buttons above the box type the signs, and the Tab key goes to
 the next empty place. **Clear** empties the boxes of the open page, the result and the plot.
+
+![An integral with its steps and the area under the line](docs/any_problem.png)
 
 | You type | It means |
 | --- | --- |

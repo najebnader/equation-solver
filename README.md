@@ -30,8 +30,14 @@ the numbers and the equation change with it.**
 | File | a new problem, save as PDF, exit |
 | Edit | undo, cut, copy, paste, select all, copy the solution |
 | Problems | the ten pages. The arrow next to a page opens its topics, such as *Calculus > Formulas > Integration rules*. The button with the name of the page opens the same list |
-| Settings | the size of the text, and the page that opens first |
+| Settings | colors, size of the text, font, number of digits, degrees or radians, the plot (thickness, grid, names of the curves), the PDF (paper, date, plot), the page and the window at the start, and more |
 | Help | about the program, its version, and this page |
+
+### Colors
+
+A correct result is green. Red means that something is wrong or was not solved, for example
+`2 + 2 = 5`. The button **Colors** changes these colors, the background of the result and the
+colors of the curves. It also has ready sets, such as a dark one and one for color blindness.
 
 ## Moving things with the mouse
 

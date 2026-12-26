@@ -31,8 +31,9 @@ change with it. The small arrows x, y and z change only one number. This works w
 In space, drag an empty place to turn the plot.
 
 The menus: File, Edit, Problems (the ten pages, and the topics of each page behind its
-arrow), Settings and Help. The settings are kept
-in the file .equation_solver.json in your home folder.
+arrow), Settings and Help. The settings are kept in the file .equation_solver.json in
+your home folder. The button Colors changes the colors: a correct result is green, and red
+means that it is wrong or that there is no solution.
 
 Install (once):   pip install sympy numpy scipy matplotlib
 Run:              python equation_solver.py
@@ -235,6 +236,32 @@ BLUE, RED, GREEN, ORANGE = "#1f5fa8", "#c8372d", "#2b8a5a", "#c77700"
 COLORS = [BLUE, ORANGE, GREEN, "#7a4fa3", RED]
 
 
+def set_plot_colors(first, second, third, points):
+    """The colors that the user chose for all the plots."""
+    global BLUE, ORANGE, GREEN, RED
+    BLUE, ORANGE, GREEN, RED = first, second, third, points
+    COLORS[:] = [BLUE, ORANGE, GREEN, "#7a4fa3", RED]
+
+
+def set_plot_style(fig, grid=True, names=True, width=1):
+    """The grid, the names of the curves and their thickness, on a finished plot."""
+    from matplotlib.collections import LineCollection
+    from matplotlib.contour import ContourSet
+    for ax in fig.axes:
+        if not grid:
+            ax.grid(False)
+        for line in ax.lines:
+            if line.get_linewidth() > 1:            # the thin ones are axes and helping lines
+                line.set_linewidth(width * line.get_linewidth())
+        for curve in ax.collections:
+            if isinstance(curve, (LineCollection, ContourSet)):
+                curve.set_linewidth([width * w for w in np.atleast_1d(curve.get_linewidth())])
+    if not names:
+        for legend in [*fig.legends, *(ax.get_legend() for ax in fig.axes)]:
+            if legend:
+                legend.remove()
+
+
 def show(expr):
     """Readable text for an expression:  ** becomes ^  and I becomes i."""
     s = str(expr).replace("**", "^")
@@ -244,8 +271,24 @@ def show(expr):
     return re.sub(r"\blog\(", "ln(", s)
 
 
+DIGITS = 8                                          # from the menu Settings
+
+
+def digits_text(v, most=8):
+    """
+    A real number with most digits, or with fewer if the menu Settings says so. The part
+    before the point stays whole: with 3 digits 1234.5 is 1234 and not 1.23e+03
+    """
+    if DIGITS < 8:
+        whole = 0
+        if abs(v) < 1e8:
+            whole = most if v == int(v) else len(str(int(abs(v))))
+        most = min(most, max(DIGITS, whole))
+    return f"{v:.{most}g}"
+
+
 def number(value, tiny=1e-13):
-    """A real or complex number with 8 significant digits."""
+    """A real or complex number, with 8 significant digits if Settings has no other number."""
     c = complex(value)
     if abs(c) < tiny:
         return "0"
@@ -254,13 +297,13 @@ def number(value, tiny=1e-13):
     re_ = 0.0 if abs(re_) < 1e-10 * size else re_
     im = 0.0 if abs(im) < 1e-10 * size else im
     if im == 0:
-        return f"{re_:.8g}"
+        return digits_text(re_)
     sign = "-" if im < 0 else "+"
-    size_i = f"{abs(im):.8g}"
+    size_i = digits_text(abs(im))
     size_i = "i" if size_i == "1" else size_i + "i"
     if re_ == 0:
         return ("-" if im < 0 else "") + size_i
-    return f"{re_:.8g} {sign} {size_i}"
+    return f"{digits_text(re_)} {sign} {size_i}"
 
 
 def is_real(value):
@@ -3182,7 +3225,7 @@ def do_limit(texts):
         for p in points[s]:
             v = float(g(p))
             lines.append(f"x = {p:<10.6g} f(x) = "
-                         + (f"{v:.8g}" if np.isfinite(v) else "too large to compute"))
+                         + (digits_text(v) if np.isfinite(v) else "too large to compute"))
 
     def plot(fig):
         ax = fig.add_subplot(111)
@@ -3242,7 +3285,8 @@ def do_taylor(texts):
     for h in (0.1, 0.5, 1):
         p = float(a) + h
         if np.isfinite(F(p)):
-            lines.append(f"x = {p:.4g}:  f = {float(F(p)):.8g}, polynomial = {float(P(p)):.8g}")
+            lines.append(f"x = {p:.4g}:  f = {digits_text(float(F(p)))}, "
+                         f"polynomial = {digits_text(float(P(p)))}")
 
     def plot(fig):
         ax = fig.add_subplot(111)
@@ -3621,7 +3665,7 @@ def do_double(texts):
         ax.plot_surface(X, Y, F(X, Y), cmap="viridis", alpha=0.75, linewidth=0)
         ax.plot_surface(X, Y, 0 * Y, color=ORANGE, alpha=0.35)
         ax.set_xlabel("x"), ax.set_ylabel("y"), ax.set_zlabel("z")
-        ax.set_title("Volume between the surface and the region (orange)", fontsize=11)
+        ax.set_title("Volume between the surface and the flat region", fontsize=11)
     return lines, plot
 
 
@@ -3669,7 +3713,7 @@ def do_series(texts):
     elif end != sp.oo:
         lines.append(f"Sum = {number(float(sp.N(sp.Sum(term, (RN, start, end)))))}")
     lines += ["", "Partial sums:"]
-    lines += [f"up to n = {start + k - 1}:  {sums[k - 1]:.8g}"
+    lines += [f"up to n = {start + k - 1}:  {digits_text(sums[k - 1])}"
               for k in (1, 2, 3, 5, 10, 20, 50, 100) if k <= len(sums)]
 
     def plot(fig):
@@ -4278,7 +4322,7 @@ def times(factor, text):
 
 
 def unit_text(value, unit):
-    return f"{number(value, 1e-300) if value == 0 else format(value, '.6g')} {unit}".strip()
+    return f"{number(value, 1e-300) if value == 0 else digits_text(value, 6)} {unit}".strip()
 
 
 def solve_physics(topic, texts):
@@ -4343,7 +4387,7 @@ def solve_physics(topic, texts):
 
 
 def unit_ends(p):
-    return calc_text(p) if p.is_infinite else f"{float(p):.6g}"
+    return calc_text(p) if p.is_infinite else digits_text(float(p), 6)
 
 
 def draw_physics(fig, data, q, a, b, item, part, values):
@@ -6709,7 +6753,7 @@ def sum_text(values, write=signed):
     return " + ".join(write(v) for v in values)
 
 
-def table(heads, rows, digits=6):
+def table(heads, rows, most=6):
     """Straight columns. A long table shows its first and last rows."""
     if len(rows) > 24:
         rows = rows[:18] + [["..."] * len(heads)] + rows[-4:]
@@ -6717,7 +6761,7 @@ def table(heads, rows, digits=6):
     def cell(v):
         if isinstance(v, str):
             return v
-        return str(v) if isinstance(v, (int, np.integer)) else f"{v + 0.0:.{digits}g}"
+        return str(v) if isinstance(v, (int, np.integer)) else digits_text(v + 0.0, most)
     text = [list(heads)] + [[cell(v) for v in row] for row in rows]
     wide = [max(len(row[c]) for row in text) for c in range(len(heads))]
     return ["  ".join(v.rjust(w) for v, w in zip(row, wide)) for row in text]
@@ -6842,7 +6886,8 @@ def st_regression(t):
 
 
 def line_text(a, b, digits=8):
-    return f"{a:.{digits}g} {'-' if b < 0 else '+'} {abs(b):.{digits}g}·x"
+    a, size = digits_text(a, digits), digits_text(abs(b), digits)
+    return f"{a} {'-' if b < 0 else '+'} {size}·x"
 
 
 # ----- probability ---------------------------------------------------------------
@@ -7291,7 +7336,7 @@ def st_anova(t):
               f"  = {number(value)}"]
 
     def plot(fig):
-        ax = plain_axes(fig, "Group", "Value", "The groups. The red line is the mean of each one")
+        ax = plain_axes(fig, "Group", "Value", "The groups. The short line is the mean of each one")
         for k, g in enumerate(groups, 1):
             ax.plot(np.full(len(g), k), g, "o", color=BLUE, alpha=0.6)
             ax.plot([k - 0.25, k + 0.25], [g.mean()] * 2, color=RED, lw=3)
@@ -7473,7 +7518,8 @@ def root_lines(e, rows, tol, f):
             if np.isfinite(v)]
     good = size < 1e-9 or size <= max(near, default=0) * 0.5
     digits = min(10, max(3, int(-np.log10(tol)) + 1 + len(str(int(abs(r))))))
-    out = ["", "Solution:" if good else "Last value:", f"x ≈ {r:.{digits}g}   ({len(rows)} step"
+    out = ["", "Solution:" if good else "Last value:",
+           f"x ≈ {digits_text(r, digits)}   ({len(rows)} step"
            + "s" * (len(rows) > 1) + ")", f"Check: f(x) = {f(r):.3g}"]
     if not good:
         out += ["This is not a solution: f jumps to infinity here."]
@@ -7934,7 +7980,7 @@ def nu_romberg(t):
              "Next columns: R + (R - R above)/(4^j - 1)", ""]
     for i, row in enumerate(R):
         lines.append(f"{2 ** i} strips:")
-        lines.append("  " + "  ".join(f"{v:.8g}" for v in row))
+        lines.append("  " + "  ".join(map(digits_text, row)))
     lines += ["", f"Integral ≈ {number(value)}"]
     if exact is not None:
         lines += [f"Accurate value = {number(exact)}", f"Error = {abs(value - exact):.3g}"]
@@ -9439,7 +9485,7 @@ def known_integrals(found):
         ax.set_xticks(ends, [calc_text(p) for p in points if p.is_finite] or ["0"])
         ax.set_yticks([])
         ax.grid(True, axis="x", alpha=0.3)
-        ax.set_title("Given (blue) and found (orange)", fontsize=11)
+        ax.set_title("At the top what is given, below it the result", fontsize=11)
     first = [q for text, _, _, v in answers for q in (text, f"= {calc_value(v)}", "")]
     return with_letters((first + lines, plot), {found[0][1]: "x"})
 
@@ -9677,6 +9723,9 @@ ANY_KEYS = [
 # ---------------------------------------------------------------------------
 # Section 17: Saving a solution as a PDF file
 # ---------------------------------------------------------------------------
+PAPERS = {"A4": (595, 842), "Letter": (612, 792)}
+
+
 def plot_picture(fig):
     """The plot as it is on the screen, but without the signs for the mouse."""
     signs = [m for m in getattr(fig, "marks", []) if not hasattr(m, "on_paper")]
@@ -9692,17 +9741,18 @@ def plot_picture(fig):
     return data
 
 
-def write_pdf(path, page, problem, lines, picture=None):
+def write_pdf(path, page, problem, lines, picture=None, paper="A4", date=True):
     """
-    Writes the problem, the solution and the plot on A4 sheets.
+    Writes the problem, the solution and the plot on sheets of paper.
     page: the name of the page of the program;  picture: from plot_picture(), or None
+    paper: a name from PAPERS;  date: with the date of today
     """
     from matplotlib import rc_context
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib.figure import Figure
     from matplotlib.image import imread
 
-    width, height, margin, step = 595, 842, 50, 14      # in points, 72 for each inch
+    (width, height), margin, step = PAPERS[paper], 50, 14       # in points, 72 for each inch
     sheets, y = [], 0
 
     def put(text, x=margin, fonts=("DejaVu Sans",), **look):     # matplotlib brings its fonts
@@ -9719,12 +9769,13 @@ def write_pdf(path, page, problem, lines, picture=None):
         nonlocal y
         need(room + 2.6 * step)
         y -= 2.2 * step
-        put(text, fontsize=14, color=BLUE, fontweight="bold")
+        put(text, fontsize=14, color="#1f5fa8", fontweight="bold")
         y -= 0.4 * step
 
     need(0)
     put(f"Equation Solver  -  {page}", fontsize=9, color="#555")
-    put(time.strftime("%Y-%m-%d"), x=width - margin, fontsize=9, color="#555", ha="right")
+    if date:
+        put(time.strftime("%Y-%m-%d"), x=width - margin, fontsize=9, color="#555", ha="right")
     for title, part in (("Problem", problem), ("Solution", lines)):
         heading(title, 2 * step)
         for line in "\n".join(part).strip("\n").split("\n"):
@@ -9767,22 +9818,82 @@ def open_file(path):
 # ---------------------------------------------------------------------------
 # Section 18: Graphical interface
 # ---------------------------------------------------------------------------
-VERSION, VERSION_DATE = "25", "December 2026"
+VERSION, VERSION_DATE = "26", "December 2026"
 PROJECT = "https://github.com/najebnader/equation-solver"
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".equation_solver.json")
-TEXT_SIZES = {"Small": 0.85, "Normal": 1, "Large": 1.25}
+TEXT_SIZES = {"Small": 0.85, "Normal": 1, "Large": 1.25, "Very large": 1.5}
+CURVE_WIDTHS = {"Thin": 0.6, "Normal": 1, "Thick": 1.8}
+DIGIT_NAMES = {"8 digits:  3.1415927": 8, "6 digits:  3.14159": 6, "5 digits:  3.1416": 5,
+               "4 digits:  3.142": 4, "3 digits:  3.14": 3}
+# The lists in the menu Settings: (title, what a new user has, all the choices)
+CHOICES = {
+    "size": ("Text size", "Normal", list(TEXT_SIZES)),
+    "font": ("Font of the solution", "Consolas", [
+        "Consolas", "Courier New", "Lucida Console", "Cascadia Mono", "DejaVu Sans Mono"]),
+    "digits": ("Digits in the results", "8 digits:  3.1415927", list(DIGIT_NAMES)),
+    "angles": ("Angles in Trigonometry", "Degrees", ["Degrees", "Radians"]),
+    "width": ("Thickness of the curves", "Normal", list(CURVE_WIDTHS)),
+    "paper": ("Paper of the PDF", "A4", list(PAPERS)),
+    "saved": ("After saving a PDF", "Ask to open it", [
+        "Ask to open it", "Always open it", "Never open it"]),
+    "start": ("Start page", "Any Problem", [
+        "Any Problem", "Equations", "Geometry", "Trigonometry", "Calculus", "Physics", "Matrices",
+        "Statistics", "Numerical", "Vectors", "The last open page"]),
+    "window": ("Window at the start", "Normal", ["Normal", "Whole screen", "As I left it"]),
+}
+# The choices that are only on or off: (title, what a new user has)
+SWITCHES = {
+    "colored": ("Color the result: correct or wrong", True),
+    "grid": ("Grid in the plot", True),
+    "names": ("Names of the curves in the plot", True),
+    "pdf_plot": ("Plot in the PDF", True),
+    "pdf_date": ("Date in the PDF", True),
+    "top": ("Window always on top", False),
+    "enter": ("Enter key solves (in the small boxes)", False),
+}
+# The menu Settings, with None for a line between two groups
+SETTINGS_ORDER = ["size", "font", "digits", "angles", "colored", None, "width", "grid", "names",
+                  None, "paper", "saved", "pdf_plot", "pdf_date", None,
+                  "start", "window", "top", "enter"]
+COLOR_PARTS = {
+    "good": ("Correct result", "#1c7a43"), "bad": ("Wrong, or not solved", "#c8372d"),
+    "paper": ("Background of the result", "#f7f7f4"), "typed": ("Text that you type", "#000000"),
+    "first": ("Plot: first curve", BLUE), "second": ("Plot: second curve", ORANGE),
+    "third": ("Plot: third curve", GREEN), "points": ("Plot: points and marks", RED)}
+# Ready colors: only what is different from the normal ones
+READY_COLORS = {
+    "Normal": {},
+    "Blue": {"good": "#1f4fa8", "paper": "#eef4fc", "typed": "#12315f"},
+    "Dark result": {"good": "#7ee0a0", "bad": "#ff8a80", "paper": "#1e2227"},
+    "Strong colors": {"good": "#006b2d", "bad": "#d00000", "paper": "#ffffff", "first": "#0033cc",
+                      "second": "#e06000", "third": "#008a2e", "points": "#d00000"},
+    "For color blindness": {"good": "#005a9c", "bad": "#b84a00", "first": "#0072b2",
+                            "second": "#e69f00", "third": "#009e73", "points": "#d55e00"},
+}
 EDIT_KEYS = {"z": "<<Undo>>", "x": "<<Cut>>", "c": "<<Copy>>", "v": "<<Paste>>",
              "a": "<<SelectAll>>"}
 
 
 def read_settings():
-    """What the user chose in the menu Settings, or {} the first time."""
+    """
+    What the user chose in the menu Settings: {name: value} with all the names of CHOICES
+    and SWITCHES, the colors, and also the last page and the last place of the window.
+    """
     try:
         with open(SETTINGS_FILE, encoding="utf-8") as file:
             saved = json.load(file)
     except (OSError, ValueError):
-        return {}
-    return saved if isinstance(saved, dict) else {}
+        saved = {}
+    saved = saved if isinstance(saved, dict) else {}
+    good = {name: saved.get(name) if saved.get(name) in values else normal
+            for name, (_, normal, values) in CHOICES.items()}
+    for name, (_, normal) in SWITCHES.items():
+        good[name] = saved[name] if isinstance(saved.get(name), bool) else normal
+    colors = saved.get("colors") if isinstance(saved.get("colors"), dict) else {}
+    good["colors"] = {name: colors[name] if re.fullmatch("#[0-9a-fA-F]{6}", str(colors.get(name)))
+                      else normal for name, (_, normal) in COLOR_PARTS.items()}
+    good["page"], good["place"] = str(saved.get("page")), str(saved.get("place"))
+    return good
 
 
 def write_settings(settings):
@@ -9809,8 +9920,8 @@ EXAMPLES = {
 
 def main():
     import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
-    from tkinter.font import Font, nametofont
+    from tkinter import colorchooser, filedialog, messagebox, ttk
+    from tkinter.font import Font, families, nametofont
     from matplotlib.backends.backend_tkagg import (
         FigureCanvasTkAgg, NavigationToolbar2Tk)
     from matplotlib.figure import Figure
@@ -9819,14 +9930,14 @@ def main():
     root.title("Equation Solver")
     root.geometry("1180x720")
     root.minsize(900, 600)
-    settings = read_settings()
-    text_size = tk.StringVar(value=settings.get("size"))
-    if text_size.get() not in TEXT_SIZES:
-        text_size.set("Normal")
+    saved = read_settings()
+    colors = saved["colors"]
+    options = {name: (tk.BooleanVar if name in SWITCHES else tk.StringVar)(value=saved[name])
+               for name in (*CHOICES, *SWITCHES)}
     fonts = {}
 
     def scaled(size):
-        return round(size * TEXT_SIZES[text_size.get()])
+        return round(size * TEXT_SIZES[options["size"].get()])
 
     def font(size, family="Segoe UI", weight="normal"):
         """One font object for each kind of text, so that Settings can change its size."""
@@ -9850,8 +9961,12 @@ def main():
     ttk.Style().layout("Pages.TNotebook.Tab", [])       # hides the normal tabs
     page_name = tk.StringVar()
     place = tk.StringVar()                              # the page and the topic: Calculus|Limit
-    chooser = ttk.Menubutton(side, textvariable=page_name, style="Page.TMenubutton")
-    chooser.pack(fill="x", pady=(0, 6))
+    row = ttk.Frame(side)
+    row.pack(fill="x", pady=(0, 6))
+    ttk.Button(row, text="Colors", width=7, command=lambda: color_window()).pack(
+        side="right", fill="y", padx=(4, 0))
+    chooser = ttk.Menubutton(row, textvariable=page_name, style="Page.TMenubutton")
+    chooser.pack(side="left", fill="x", expand=True)
     tabs = ttk.Notebook(side, style="Pages.TNotebook")
     tabs.pack(fill="x")
     page = ttk.Frame(tabs, padding=8)
@@ -9872,10 +9987,8 @@ def main():
     any_page, ANY = ttk.Frame(tabs, padding=8), len(tabs.tabs())
     tabs.add(any_page, text="Any Problem")          # the last page, but the first in the list
     names = [tabs.tab(k, "text") for k in range(ANY + 1)]
-    start_page = tk.StringVar(value=settings.get("start"))
-    if start_page.get() not in names:
-        start_page.set("Any Problem")
-    tabs.select(names.index(start_page.get()))
+    first_page = saved["page"] if saved["start"] == "The last open page" else saved["start"]
+    tabs.select(names.index(first_page) if first_page in names else ANY)
 
     def topics_of(name):
         """The topics of a page: {group: [topics]}. The group "" has no arrow of its own."""
@@ -9981,10 +10094,9 @@ def main():
     row = ttk.Frame(trig_page)
     row.pack(fill="x")
     ttk.Label(row, text="Angles in:").pack(side="left")
-    unit = tk.StringVar(value="deg")
-    for text, value in (("Degrees", "deg"), ("Radians", "rad")):
-        ttk.Radiobutton(row, text=text, value=value, variable=unit).pack(
-            side="left", padx=8)
+    unit = options["angles"]
+    for text in ("Degrees", "Radians"):
+        ttk.Radiobutton(row, text=text, value=text, variable=unit).pack(side="left", padx=8)
     trig_grid = ttk.Frame(trig_page)
     trig_grid.pack(fill="x", pady=(4, 0))
     trig_grid.columnconfigure((0, 1, 2), weight=1, uniform="q")
@@ -10063,7 +10175,7 @@ def main():
     bar = ttk.Scrollbar(frame)
     bar.pack(side="right", fill="y")
     output = tk.Text(frame, width=42, font=font(12, "Consolas"), wrap="word",
-                     state="disabled", bg="#f7f7f4", yscrollcommand=bar.set)
+                     state="disabled", yscrollcommand=bar.set)
     output.pack(side="left", fill="both", expand=True)
     bar.config(command=output.yview)
 
@@ -10072,14 +10184,16 @@ def main():
     toolbar = NavigationToolbar2Tk(canvas, right)
     canvas.get_tk_widget().pack(fill="both", expand=True)
 
-    def write(lines):
+    def write(lines, kind=""):
+        """kind: "good" for a result, "bad" if there is none. set_colors() gives the colors."""
         output.config(state="normal")
         output.delete("1.0", "end")
-        for line in lines:
-            output.insert("end", line + "\n")
+        for line in "\n".join(lines).split("\n") if lines else ():
+            output.insert("end", line + "\n", "bad" if "✗" in line else kind)
         output.config(state="disabled")
 
-    job = {"answer": None, "hold": False}           # the queue for the answer that we wait for
+    # answer: the queue for the answer that we wait for;  args, plot: of the last answer
+    job = {"answer": None, "hold": False, "args": None, "plot": None}
     skip = []                                       # go() has already opened this page
     waiting, opened = [], {0, ANY}
     shown = {}                                      # what the PDF file will say
@@ -10105,15 +10219,18 @@ def main():
         except queue.Empty:
             root.after(100, poll, answer)
             return
-        write(lines)
+        # with empty boxes the text only says what to type, so nothing is wrong yet
+        typed = any(get_text(q).strip() for q in page_inputs() if q.winfo_ismapped())
+        write(lines, "good" if solved else "bad" if typed else "")
         moving.clear()
-        fig.page = tabs.index("current")
+        fig.page, job["plot"] = tabs.index("current"), plot
         try:
             draw_plot(plot, view=after.pop("view", None))
         except Exception as err:
             fig.clear()
             fig.handles = {}
-            write(lines + ["", "Could not draw the plot.", str(err)])
+            job["plot"] = None
+            write(lines + ["", "✗ Could not draw the plot.", str(err)], "good")
             canvas.draw()
         button.config(state="normal")
         shown["lines"] = lines
@@ -10153,6 +10270,8 @@ def main():
             fig.set_size_inches(size / fig.dpi, forward=False)
         if plot:
             plot(fig)
+            set_plot_style(fig, options["grid"].get(), options["names"].get(),
+                           CURVE_WIDTHS[options["width"].get()])
         natural = [q[2] for q in get_view()]        # what the plot would like to show
         if view and [q[0] for q in view] != [ax.name for ax in fig.axes]:
             draw_plot(plot)                         # another kind of plot: start again
@@ -10264,7 +10383,8 @@ def main():
             for s, text in old.items():
                 set_text(boxes[s], text)
             return
-        write(lines)
+        write(lines, "good")
+        job.update(args=(solver, *rest), plot=plot)
         shown.update(problem(), lines=lines)
         moving.update(moved=True, plot=plot, close=close,
                       natural=draw_plot(plot, moving["view"]))
@@ -10337,7 +10457,7 @@ def main():
                     {k: e.get() for k, e in geo_entries.items()})
         if k == 2:
             return (solve_trig, topic_box.get(), current_formula(),
-                    {k: e.get() for k, e in trig_entries.items()}, unit.get() == "deg")
+                    {k: e.get() for k, e in trig_entries.items()}, unit.get() == "Degrees")
         if k == 3:
             return (solve_calc, calc_box.get(), max(rule_box.current(), 0),
                     {k: e.get() for k, e in calc_entries.items()})
@@ -10386,7 +10506,7 @@ def main():
                                  if q.winfo_class() == "TLabel"]
                 lines.append(f"{name}:  " + " ".join([*letter, e.get()]))
         if k == 2 and boxes:
-            lines.append("Angles in " + ("degrees" if unit.get() == "deg" else "radians"))
+            lines.append("Angles in " + unit.get().lower())
         return {"page": tabs.tab(k, "text"), "problem": lines}
 
     def page_inputs():
@@ -10411,7 +10531,8 @@ def main():
             set_text(box, "")
         for examples in (combo, any_list):
             examples.set("")
-        job["answer"] = None                        # if it is still solving: see poll()
+        # if it is still solving: see poll()
+        job.update(answer=None, args=None, plot=None)
         for q in (waiting, moving, after):
             q.clear()
         button.config(state="normal")
@@ -10454,23 +10575,165 @@ def main():
         elif key == "n":
             clear_page()
 
-    def set_size():
-        for (size, *_), kind in fonts.items():
+    def set_fonts():
+        for (size, family, *_), kind in fonts.items():
             kind.config(size=scaled(size))
+            if family == "Consolas":
+                kind.config(family=options["font"].get())
         root.after_idle(fit_page)
 
-    def change_settings():
-        set_size()
+    def set_colors():
+        """Shows the colors of the text. A dark paper gets light letters."""
+        light = sum(k * v for k, v in zip((0.3, 0.6, 0.1), root.winfo_rgb(colors["paper"])))
+        output.config(bg=colors["paper"], fg="black" if light > 0x8000 else "white")
+        for kind in ("good", "bad"):
+            output.tag_config(kind, foreground=colors[kind] if options["colored"].get() else "")
+        for box in (any_box, entry, *matrix_entries.values()):
+            box.config(fg=colors["typed"], insertbackground=colors["typed"])
+        ttk.Style().configure("TEntry", foreground=colors["typed"])
+        set_plot_colors(*(colors[q] for q in ("first", "second", "third", "points")))
+
+    def set_digits():
+        global DIGITS
+        DIGITS = DIGIT_NAMES[options["digits"].get()]
+
+    def set_top():
+        root.attributes("-topmost", options["top"].get())
+
+    def draw_again():
+        """The same plot after a change in the settings."""
+        if job["plot"] and str(button["state"]) != "disabled" and not moving:
+            view = get_view()
+            draw_plot(job["plot"], turn=view[0][3] if view else None)
+
+    def solve_again():
+        """The same problem again, not what the user has typed since then."""
+        if str(button["state"]) == "disabled":
+            waiting.append(True)
+        elif job["args"]:
+            if job["plot"]:
+                after["view"] = get_view()
+            start(job["args"], quiet=True, again=True)
+
+    def save_settings(quiet=False):
         try:
-            write_settings({"size": text_size.get(), "start": start_page.get()})
+            write_settings({**{name: q.get() for name, q in options.items()}, "colors": colors,
+                            "page": saved["page"], "place": saved["place"]})
         except OSError as err:
-            messagebox.showwarning("Settings", "The new settings work now, but they could not be "
-                                   f"saved for the next time:\n{err.strerror}", parent=root)
+            if not quiet:
+                messagebox.showwarning(
+                    "Settings", "The new settings work now, but they could not be "
+                    f"saved for the next time:\n{err.strerror}", parent=root)
+
+    # what to do at once after a change. The others are read when they are needed
+    changes = {"size": (set_fonts,), "font": (set_fonts,), "digits": (set_digits, solve_again),
+               "colored": (set_colors,), "width": (draw_again,), "grid": (draw_again,),
+               "names": (draw_again,), "top": (set_top,)}
+
+    def change(name):
+        for action in changes.get(name, ()):
+            action()
+        save_settings()
+
+    def change_colors(new):
+        """new: {part: color}"""
+        old = dict(colors)
+        colors.update(new)
+        set_colors()
+        if any(old[q] != colors[q] for q in ("first", "second", "third", "points")):
+            solve_again()                           # some results keep the colors of their arrows
+        save_settings()
+
+    def normal_colors():
+        change_colors({name: normal for name, (_, normal) in COLOR_PARTS.items()})
 
     def normal_settings():
-        text_size.set("Normal")
-        start_page.set("Any Problem")
-        change_settings()
+        for name, (_, normal, *_) in (*CHOICES.items(), *SWITCHES.items()):
+            options[name].set(normal)
+        for action in (set_fonts, set_digits, set_top, normal_colors, solve_again):
+            action()
+
+    def color_window():
+        """A window with a button for each color. A change shows at once in the program."""
+        if job.get("colors") and job["colors"].winfo_exists():
+            job["colors"].lift()
+            return
+        window = job["colors"] = tk.Toplevel(root)
+        window.title("Colors")
+        window.transient(root)
+        window.resizable(False, False)
+        window.geometry(f"+{right.winfo_rootx() + 30}+{right.winfo_rooty() + 30}")
+        body = ttk.Frame(window, padding=14)
+        body.pack(fill="both", expand=True)
+        body.columnconfigure(0, weight=1)
+        ttk.Label(body, text="Press a color to change it").grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        buttons = {}
+
+        def show_colors():
+            for name, q in buttons.items():
+                q.config(bg=colors[name], activebackground=colors[name])
+
+        def pick_color(name):
+            color = colorchooser.askcolor(colors[name], parent=window,
+                                          title=COLOR_PARTS[name][0])[1]
+            if color:
+                ready.set("")
+                change_colors({name: str(color)})
+                show_colors()
+
+        def pick_ready(_event=None):
+            normal = {name: color for name, (_, color) in COLOR_PARTS.items()}
+            change_colors({**normal, **READY_COLORS[ready.get()]})
+            show_colors()
+        for k, (name, (title, _)) in enumerate(COLOR_PARTS.items(), 1):
+            ttk.Label(body, text=title).grid(row=k, column=0, sticky="w", pady=3, padx=(0, 24))
+            buttons[name] = tk.Button(body, width=10, relief="solid", bd=1, cursor="hand2",
+                                      command=lambda name=name: pick_color(name))
+            buttons[name].grid(row=k, column=1, sticky="ew", pady=3)
+        ttk.Label(body, text="Ready colors").grid(row=20, column=0, sticky="w", pady=(14, 0))
+        ready = ttk.Combobox(body, values=list(READY_COLORS), state="readonly", width=20)
+        ready.grid(row=20, column=1, sticky="ew", pady=(14, 0))
+        ready.bind("<<ComboboxSelected>>", pick_ready)
+        ttk.Button(body, text="Normal colors",
+                   command=lambda: (ready.set("Normal"), pick_ready())).grid(
+            row=21, column=0, sticky="w", pady=(14, 0))
+        ttk.Button(body, text="Close", command=window.destroy).grid(
+            row=21, column=1, sticky="e", pady=(14, 0))
+        window.bind("<Escape>", lambda _event: window.destroy())
+        show_colors()
+
+    def whole_screen(new=None):
+        """Is the window as large as the screen? With new=True it becomes so."""
+        try:                                        # Windows and macOS
+            return root.state("zoomed") if new else root.state() == "zoomed"
+        except tk.TclError:                         # Linux
+            return root.attributes("-zoomed", True) if new else False
+
+    def place_window():
+        """The size and the place of the window at the start."""
+        if options["window"].get() == "Normal":
+            return
+        found = re.fullmatch(r"(\d+)x(\d+)\+(\d+)\+(\d+)", saved["place"])
+        if options["window"].get() == "Whole screen" or saved["place"] == "whole":
+            whole_screen(True)
+        elif found:
+            wide, high, left, top = map(int, found.groups())
+            seen = left < root.winfo_screenwidth() - 100 and top < root.winfo_screenheight() - 100
+            root.geometry(f"{wide}x{high}" + (f"+{left}+{top}" if seen else ""))
+
+    def leave():
+        """Closes the program, and remembers the page and the window if Settings says so."""
+        if options["window"].get() == "As I left it" or \
+                options["start"].get() == "The last open page":
+            saved["page"] = page_name.get()
+            saved["place"] = "whole" if whole_screen() else root.geometry()
+            save_settings(quiet=True)
+        root.destroy()
+
+    def enter_key(event):
+        if options["enter"].get() and event.widget in page_inputs():
+            run()
 
     def show_about():
         messagebox.showinfo("About", f"Equation Solver\nVersion {VERSION}\n\nSolves math problems, "
@@ -10499,15 +10762,17 @@ def main():
             bar.add_cascade(label=name, menu=menu, underline=0)
             return menu
 
-        def choices(parent, name, variable, values):
+        def choices(parent, name):
+            title, _, values = CHOICES[name]
             menu = tk.Menu(parent, tearoff=False)
             for value in values:
-                menu.add_radiobutton(label=value, variable=variable, value=value,
-                                     command=change_settings)
-            parent.add_cascade(label=name, menu=menu)
+                if name != "font" or value in families(root) or value == "Consolas":
+                    menu.add_radiobutton(label=value, variable=options[name], value=value,
+                                         command=lambda: change(name))
+            parent.add_cascade(label=title, menu=menu)
         file = add("File", [
             ("New problem", "Ctrl+N", clear_page), ("Save as PDF...", "Ctrl+S", save_as), None,
-            ("Exit", "", root.destroy)],
+            ("Exit", "", leave)],
             postcommand=lambda: file.entryconfig(1, state=str(save["state"])))
         add("Edit", [
             ("Undo", "Ctrl+Z", lambda: edit("<<Undo>>")), None,
@@ -10517,9 +10782,15 @@ def main():
             ("Select all", "Ctrl+A", lambda: edit("<<SelectAll>>")), None,
             ("Copy the solution", "", copy_solution)])
         bar.add_cascade(label="Problems", menu=page_list(bar), underline=0)
-        more = add("Settings", [])
-        choices(more, "Text size", text_size, TEXT_SIZES)
-        choices(more, "Start page", start_page, (names[ANY], *names[:ANY]))
+        more = add("Settings", [("Colors...", "", color_window), None])
+        for name in SETTINGS_ORDER:
+            if name is None:
+                more.add_separator()
+            elif name in CHOICES:
+                choices(more, name)
+            else:
+                more.add_checkbutton(label=SWITCHES[name][0], variable=options[name],
+                                     command=lambda name=name: change(name))
         more.add_separator()
         more.add_command(label="Normal settings", command=normal_settings)
         add("Help", [("About", "", show_about), ("Version", "", show_version), None,
@@ -10528,21 +10799,27 @@ def main():
 
     def save_as():
         """Asks for a name, and writes the solution that is on the screen."""
-        now, picture = dict(shown), plot_picture(fig) if fig.axes else None
+        now = dict(shown)
+        picture = plot_picture(fig) if fig.axes and options["pdf_plot"].get() else None
         path = filedialog.asksaveasfilename(
             parent=root, title="Save the solution as PDF", initialfile="solution.pdf",
             defaultextension=".pdf", filetypes=[("PDF file", "*.pdf")])
         if not path:
             return
         try:
-            write_pdf(path, now["page"], now["problem"], now["lines"], picture)
+            write_pdf(path, now["page"], now["problem"], now["lines"], picture,
+                      options["paper"].get(), options["pdf_date"].get())
         except OSError as err:
             messagebox.showerror("Save as PDF", f"Could not save this file:\n{path}\n\n"
                                  f"{err.strerror}\n\nIf it is open in another program, close it "
                                  "there, or choose another name.", parent=root)
             return
-        if messagebox.askyesno("Save as PDF", f"The solution is saved in:\n{path}\n\n"
-                               "Do you want to open it now?", parent=root):
+        wish = options["saved"].get()
+        if wish == "Never open it":
+            messagebox.showinfo("Save as PDF", f"The solution is saved in:\n{path}", parent=root)
+        elif wish == "Always open it" or messagebox.askyesno(
+                "Save as PDF", f"The solution is saved in:\n{path}\n\n"
+                "Do you want to open it now?", parent=root):
             try:
                 open_file(path)
             except OSError as err:
@@ -10589,13 +10866,16 @@ def main():
         except UserError as err:
             after.clear()
             save.config(state="disabled")
-            write([str(err)])
+            job.update(args=None, plot=None)
+            write([str(err)], "bad")
         return "break"
 
-    def start(args, quiet=False):
+    def start(args, quiet=False, again=False):
         button.config(state="disabled")
         save.config(state="disabled")
-        shown.update(problem())
+        job["args"] = args
+        if not again:
+            shown.update(problem())
         if not quiet:
             write(["Solving..."])
         job["answer"] = queue.Queue()
@@ -10837,6 +11117,8 @@ def main():
     clear.config(command=clear_page)
     make_menus()
     root.bind_all("<Control-KeyPress>", shortcut)
+    root.bind_class("TEntry", "<Return>", enter_key)
+    root.protocol("WM_DELETE_WINDOW", leave)
     combo.bind("<<ComboboxSelected>>", pick)
     shape_box.bind("<<ComboboxSelected>>", pick_shape)
     shape_box.set(next(iter(SHAPES)))
@@ -10862,8 +11144,8 @@ def main():
     entry.insert("1.0", EXAMPLES["Quadratic"])
     any_box.insert("1.0", next(iter(ANY_EXAMPLES.values())))
     any_box.focus_set()
-    set_size()
-    open_tab()
+    for action in (set_fonts, set_colors, set_digits, set_top, place_window, open_tab):
+        action()
     root.mainloop()
 
 

@@ -10,6 +10,7 @@ the numbers and the equation change with it.**
 
 | Page | Topics |
 | --- | --- |
+| Any Problem | one box for equations, integrals, derivatives, limits, sums and matrices, written as in a book |
 | Equations | linear to higher degree, exponential, logarithmic, trigonometric, complex roots, systems in x, y, z, differential equations |
 | Geometry | 16 shapes: perimeter, area and volume from any known values |
 | Trigonometry | identities, inverse functions, standard values, any triangle |
@@ -46,6 +47,33 @@ python equation_solver.py
 
 The window uses Tkinter, which comes with Python on Windows. On Ubuntu or Debian, install
 it with `sudo apt install python3-tk`. Tested with Python 3.12 on Linux.
+
+## One box for any problem
+
+The program opens on the **Any Problem** page. Type a problem as the book writes it and
+press *Solve and Plot*. The buttons above the box type the signs, and the Tab key goes to
+the next empty place.
+
+| You type | It means |
+| --- | --- |
+| `∫ 0 to 3 (3 - x) dx` or `∫_0^3 (3 - x) dx` | a definite integral (`int` works in place of `∫`) |
+| `∫ x e^x dx` | an integral without limits |
+| `d/dx x^2 sin(x)` | a derivative |
+| `lim x->0 sin(x)/x` | a limit |
+| `Σ n=1 to 5 n^2` | a sum |
+| `x^2 - 5x + 6 = 0`, or `a x^2 + b x + c = 0` | an equation |
+| `f(x) = x^2 + 1` and then `∫ 0 to 2 f(x) dx` | a function to use in the next lines |
+| `det [1 2; 3 4]` | a matrix, with `;` between its rows |
+
+If an exercise gives only the values of some integrals, type them first, one per line:
+
+```text
+∫ 0 to 4 f(x) dx = 6
+∫ 0 to 2 f(x) dx = -1
+∫ 2 to 4 f(x) dx
+```
+
+The answer is 7. The page does not solve inequalities or problems written in words.
 
 ## How to type an equation
 

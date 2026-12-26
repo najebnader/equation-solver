@@ -118,6 +118,20 @@ moved a point. The button works on all the pages.
 | `y'' + 4y = 0`, `y(0) = 1`, `y'(0) = 0`, one per line | a differential equation with conditions |
 | `٢س + ٦ = ٠` | Arabic letters and digits work too |
 
+## The code
+
+`equation_solver.py` only starts the program. Each topic has its own file in the folder
+`eqsolver`, and the window is in `eqsolver/gui`. [DEVELOPERS.md](DEVELOPERS.md) (in Arabic) says
+which file has what and how to add a topic.
+
+If something goes wrong, the program shows the file, the line and the function. After a change in
+the code, this solves and draws every topic with its example and compares the results with the
+saved ones:
+
+```bash
+python check.py
+```
+
 ## Built with
 
 [SymPy](https://www.sympy.org) for exact algebra, [NumPy](https://numpy.org) and

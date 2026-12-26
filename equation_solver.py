@@ -113,6 +113,14 @@ class UserError(Exception):
     """An input error, shown to the user as a clear message."""
 
 
+class MissingValues(UserError):
+    """An exercise gives values that the user has not typed. The lines ask for them."""
+
+    def __init__(self, message, lines):
+        super().__init__(message)
+        self.lines = lines
+
+
 def normalize(text):
     for old, new in REPLACE.items():
         text = text.replace(old, new)
@@ -9338,19 +9346,42 @@ def known_integrals(found):
     if A.rank() != A.row_join(values).rank():
         raise UserError("The given values do not fit together. Check them again.")
 
+    def missing():
+        """A line with an empty place for each value that is needed, and its function."""
+        lines = {}
+        for parts, _, a, b, _, letter in wanted:
+            low, high = sorted((a, b), key=float)
+            for k, s in enumerate(names):
+                alone = [int(s == q) for q in names]
+                if parts[k] == 0 or combine(alone, a, b) is not None:
+                    continue
+                # books give the values from one common point, which is mostly 0
+                start = min((min(q[2:4], key=float) for q in given if q[0][k] != 0),
+                            key=float, default=sp.Integer(0))
+                for p, q in ([(start, high), (start, low)] if float(start) < float(low)
+                             else [(low, high)]):
+                    if not {p, q} <= set(points) or combine(alone, p, q) is None:
+                        lines[f"∫ {calc_text(p)} to {calc_text(q)} {s}({letter}) d{letter} = "
+                              + BLANK] = f"{s}({letter})"
+        return lines
+
     lines = ["Given:"] * bool(given) + [f"{say(p, r, a, b)} = {calc_text(v)}"
                                         for p, r, a, b, v, _ in given]
     answers = []
     for parts, rest, a, b, _, _ in wanted:
         whole_one = combine(parts, a, b)
         if whole_one is None:
-            missing = [f"{s}(x)" for c, s in zip(parts, names) if c != 0 and combine(
-                [int(s == q) for q in names], a, b) is None]
-            raise UserError(
-                f"I do not know enough about {' and '.join(missing)} from {calc_text(a)} to "
-                f"{calc_text(b)}.\nWrite the values that the exercise gives above this line, "
-                "one per line, such as\n∫ 0 to 4 f(x) dx = 5\nor write a formula, such as\n"
-                "f(x) = x^2")
+            need = missing()
+            raise MissingValues(
+                f"To solve this I need values of {' and '.join(dict.fromkeys(need.values()))}.\n"
+                "The exercise gives them before the question.\n\n"
+                f"The box has lines for them now. Type each number in place of {BLANK}, "
+                "and press Solve and Plot again.\n"
+                f"The Tab key goes to the next {BLANK}.\n\n"
+                "Are the limits different in your exercise? Change them in the line.\n"
+                f"A line that keeps its {BLANK} is not used.\n\n"
+                "Do you know a formula? Then write it in place of these lines, such as\n"
+                "f(x) = x^2", list(need))
         lines += [""] * bool(lines) + ["Find:  " + say(parts, rest, a, b)]
         terms = []
         for c, s in zip(parts, names):
@@ -9559,13 +9590,26 @@ def any_equation(parts, near=None):
     return with_letters(result, change)
 
 
+def typed_values(text):
+    """Leaves out the lines for given values that still have no number."""
+    lines = []
+    for line in text.split("\n"):
+        m = BLANK in line and re.match(r"^(.*∫.*[fgh]\s*\(.*=)([^∫=]*)$", line, re.I)
+        if m and BLANK not in m[1]:
+            value = m[2].replace(BLANK, "").strip()             # also  5□  is  5
+            line = f"{m[1]} {value}" if value else ""
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def solve_any(text, near=None):
     """
     text : a problem as it is written in a book, such as  ∫ 0 to 3 (3 - x) dx
     near : see solve_text()
     Returns (result lines, plot function or None)
     """
-    if BLANK in text:
+    blanks, text = BLANK in text, typed_values(text)
+    if BLANK in text or blanks and not text.strip():
         raise UserError(f"Fill in the empty places {BLANK} first.\n"
                         "The Tab key goes to the next one.")
     known, parts = {}, []
@@ -9858,12 +9902,15 @@ def main():
 
     done = queue.Queue()
     waiting, opened = [], {0, ANY}
+    asked = []                                      # the text and the lines that it needs
 
     def work(args):
         try:
             solver, *rest = args
             done.put(solver(*rest))
         except UserError as err:
+            if isinstance(err, MissingValues):
+                asked[:] = rest[0], err.lines
             done.put((str(err).split("\n"), None))
         except Exception as err:
             done.put((["Could not solve this.", f"{type(err).__name__}: {err}"], None))
@@ -9885,6 +9932,11 @@ def main():
             write(lines + ["", "Could not draw the plot.", str(err)])
             canvas.draw()
         button.config(state="normal")
+        if asked:
+            text, needed = asked
+            asked.clear()
+            if not waiting and any_box.get("1.0", "end") == text:
+                ask_values(text.split("\n"), needed)
         if waiting:                     # the user chose something else in the meantime
             waiting.clear()
             run()
@@ -10351,6 +10403,17 @@ def main():
             any_box.mark_set("insert", f"{found}+1c")
             any_box.see("insert")
         return "break"
+
+    def ask_values(lines, needed):
+        """Writes a line for each missing value above the question, to be filled in."""
+        empty = [q for q in lines if re.search(rf"=\s*{BLANK}\s*$", q)]
+        new = [q for q in needed                    # not twice for the same function
+               if not any(q[q.index("(") - 1:q.index("(") + 1] in old for old in empty)]
+        place = next((k for k, q in enumerate(lines, 1) if q.strip() and "=" not in q), 1)
+        any_box.insert(f"{place}.0", "".join(q + "\n" for q in new))
+        any_box.focus_set()
+        any_box.mark_set("insert", "1.0")
+        next_blank()
 
     def pick_any(_event):
         set_text(any_box, ANY_EXAMPLES[any_list.get()])

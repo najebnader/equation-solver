@@ -65,7 +65,9 @@ the next empty place.
 | `f(x) = x^2 + 1` and then `∫ 0 to 2 f(x) dx` | a function to use in the next lines |
 | `det [1 2; 3 4]` | a matrix, with `;` between its rows |
 
-If an exercise gives only the values of some integrals, type them first, one per line:
+If an exercise gives only the values of some integrals, type them first, one per line.
+If you type only the question, the program writes these lines for you, with `□` in place
+of the numbers:
 
 ```text
 ∫ 0 to 4 f(x) dx = 6

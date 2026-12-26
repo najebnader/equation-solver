@@ -62,3 +62,7 @@ it with `sudo apt install python3-tk`. Tested with Python 3.12 on Linux.
 [SymPy](https://www.sympy.org) for exact algebra, [NumPy](https://numpy.org) and
 [SciPy](https://scipy.org) for numbers, [Matplotlib](https://matplotlib.org) for the
 plots, and Tkinter for the window.
+
+## License
+
+[MIT](LICENSE)

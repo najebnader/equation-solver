@@ -18,8 +18,14 @@ from functools import lru_cache
 
 from .reading import UserError
 
+try:
+    # {"public_key": text, "contact": how to buy, "days": length of the trial}. seller.py writes
+    # this file before it builds. It is inside the program, so a buyer cannot take it out
+    from .sold import SOLD
+except ImportError:
+    SOLD = None
+
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-SELLER = os.path.join(FOLDER, "seller.json")        # written by seller.py
 TERMS = os.path.join(FOLDER, "terms.txt")           # the agreement, and the libraries used
 STATE = os.path.join(os.path.expanduser("~"), ".equation_solver_license")
 REGISTRY = r"Software\EquationSolver"               # a second place for the same, on Windows
@@ -27,14 +33,7 @@ REGISTRY = r"Software\EquationSolver"               # a second place for the sam
 
 def needed():
     """Is this the sold program, and not the source files?"""
-    return bool(getattr(sys, "frozen", False)) and os.path.exists(SELLER)
-
-
-@lru_cache
-def seller():
-    """{"public_key": text, "contact": how to buy, "days": length of the trial}"""
-    with open(SELLER, encoding="utf-8") as file:
-        return json.load(file)
+    return bool(getattr(sys, "frozen", False)) and SOLD is not None
 
 
 @lru_cache
@@ -69,7 +68,7 @@ def buyer_of(key):
     try:
         data = base64.b64decode(key + "=" * (-len(key) % 4), altchars=b"-_", validate=True)
         name = data[64:].decode()
-        Ed25519PublicKey.from_public_bytes(base64.b64decode(seller()["public_key"])).verify(
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(SOLD["public_key"])).verify(
             data[:64], signed_text(computer_code(), name))
     except (ValueError, InvalidSignature):
         raise UserError("This key is not correct for this computer.\nCopy the whole key, and "
@@ -155,7 +154,7 @@ def status():
     last = max(today, state.get("last", today))     # turning the clock back does not help
     if state.get("last") != last or "first" not in state:
         write_state({**state, "first": first, "last": last})
-    left = seller()["days"] - (last - first)
+    left = SOLD["days"] - (last - first)
     return ("trial", left) if left > 0 else ("over", 0)
 
 

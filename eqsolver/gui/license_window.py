@@ -8,7 +8,7 @@ from ..reading import UserError
 
 
 def show_license(app):
-    window, contact = tk.Toplevel(app.root), licensing.seller()["contact"]
+    window, contact = tk.Toplevel(app.root), licensing.SOLD["contact"]
     window.title("License")
     window.transient(app.root)
     window.resizable(False, False)

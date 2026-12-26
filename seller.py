@@ -1,7 +1,9 @@
 """
 Only for the seller. It makes the program that you sell, and the keys for the buyers.
 
-    python seller.py build     makes the program:  dist/EquationSolver.exe  (run it on Windows)
+    python seller.py build     makes two programs in the folder dist (run it on Windows):
+                               EquationSolver_Trial.exe asks for a license after some days,
+                               EquationSolver_Full.exe never asks for one
     python seller.py key       makes a key for a buyer
 
 The private key and the list of your sales are in the folder EquationSolverSeller in your home
@@ -13,8 +15,10 @@ import csv
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from importlib import metadata
 from importlib.util import find_spec
@@ -22,6 +26,7 @@ from importlib.util import find_spec
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAFE = os.path.join(os.path.expanduser("~"), "EquationSolverSeller")
 PRIVATE, SALES = os.path.join(SAFE, "private_key.pem"), os.path.join(SAFE, "sales.csv")
+SETTINGS = os.path.join(HERE, "eqsolver", "seller.json")          # how to buy, and the days
 SHOWN = "sympy", "numpy", "scipy", "matplotlib"
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != HERE] + [HERE]
 
@@ -44,10 +49,9 @@ def private_key(make=False):
 
 def setup():
     """Asks how to buy and how long the trial is, and writes both for the program."""
-    from eqsolver.licensing import SELLER
     old = {}
-    if os.path.exists(SELLER):
-        with open(SELLER, encoding="utf-8") as file:
+    if os.path.exists(SETTINGS):
+        with open(SETTINGS, encoding="utf-8") as file:
             old = json.load(file)
     public = base64.b64encode(private_key(make=True).public_key().public_bytes_raw()).decode()
     if old and old["public_key"] != public:
@@ -59,17 +63,24 @@ def setup():
     while not re.fullmatch(r"[1-9]\d{0,3}", days):
         days = str(old.get("days") or input("How many days is the trial? (Enter = 14)  ").strip()
                    or 14)
-    with open(SELLER, "w", encoding="utf-8") as file:
-        json.dump({"public_key": public, "contact": contact or old["contact"], "days": int(days)},
-                  file, ensure_ascii=False, indent=2)
-    print(f"The trial has {days} days. To change this or how to buy, edit:\n{SELLER}\n")
+    new = {"public_key": public, "contact": contact or old["contact"], "days": int(days)}
+    with open(SETTINGS, "w", encoding="utf-8") as file:
+        json.dump(new, file, ensure_ascii=False, indent=2)
+    print(f"The trial has {days} days. To change this or how to buy, edit:\n{SETTINGS}\n")
+    return new
 
 
-def write_terms():
-    """The agreement, and the licenses of the libraries, which must come with the program."""
+def write_terms(sold):
+    """
+    Writes the file with the agreement, if the program is sold, and with the licenses of the
+    libraries, which must come with every program. Returns its place.
+    """
     from eqsolver.licensing import TERMS
-    with open(os.path.join(HERE, "EULA.txt"), encoding="utf-8") as file:
-        parts = [file.read()]
+    parts = ["Equation Solver\nCopyright (c) 2026 najebnader. All rights reserved.\n\n"
+             "The program contains these free libraries of other authors:"]
+    if sold:
+        with open(os.path.join(HERE, "EULA.txt"), encoding="utf-8") as file:
+            parts = [file.read()]
     for name in ("sympy", "mpmath", "numpy", "scipy", "matplotlib", "pillow", "cryptography",
                  "contourpy", "cycler", "fonttools", "kiwisolver", "packaging", "pyparsing",
                  "python-dateutil", "six", "cffi", "pycparser"):
@@ -86,24 +97,31 @@ def write_terms():
                  ".html\nTcl/Tk: https://www.tcl-lang.org/software/tcltk/license.html")
     with open(TERMS, "w", encoding="utf-8") as file:
         file.write("\n\n".join(parts))
+    return TERMS
 
 
 def build():
     if not all(find_spec(q) for q in (*SHOWN, "cryptography", "PyInstaller")):
         subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt",
                         "pyinstaller", "cryptography"], cwd=HERE, check=True)
-    setup()
-    write_terms()
-    data = [q for name in ("seller.json", "terms.txt") for q in (
-        "--add-data", f"{os.path.join(HERE, 'eqsolver', name)}{os.pathsep}eqsolver")]
-    data += [q for name in SHOWN for q in ("--copy-metadata", name)]     # for Help > Version
-    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile",
-                    "--windowed", "--name", "EquationSolver", *data, "--specpath", "build",
-                    "--hidden-import", "PIL._tkinter_finder",       # for the plot in the window
-                    "equation_solver.py"], cwd=HERE, check=True)
-    name = "EquationSolver" + ".exe" * (sys.platform == "win32")
-    print(f"\nThe program is ready. This one file is all that you give away:\n"
-          f"{os.path.join(HERE, 'dist', name)}")
+    sold, work = setup(), tempfile.mkdtemp()
+    data = [q for name in SHOWN for q in ("--copy-metadata", name)]      # for Help > Version
+    try:
+        for name, license in (("EquationSolver_Trial", sold), ("EquationSolver_Full", None)):
+            with open(os.path.join(HERE, "eqsolver", "sold.py"), "w", encoding="utf-8") as file:
+                file.write(f'"""Written by seller.py. Change seller.json instead."""\n'
+                           f"SOLD = {license!r}\n")
+            subprocess.run([
+                sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--windowed",
+                "--name", name, "--workpath", work, "--specpath", work, *data,
+                "--add-data", write_terms(license) + os.pathsep + "eqsolver",
+                "--hidden-import", "PIL._tkinter_finder",           # for the plot in the window
+                os.path.join(HERE, "equation_solver.py")], cwd=HERE, check=True)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)                     # more than 200 MB
+    print(f"\nBoth programs are ready in the folder:\n{os.path.join(HERE, 'dist')}\n\n"
+          f"EquationSolver_Trial   with a license: {sold['days']} days free, then it needs a key\n"
+          "EquationSolver_Full    without a license: works for everyone who has the file")
 
 
 def make_key():

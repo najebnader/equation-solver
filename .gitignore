@@ -6,5 +6,6 @@ build/
 dist/
 eqsolver/terms.txt
 eqsolver/seller.json
+eqsolver/sold.py
 *.pem
 sales.csv

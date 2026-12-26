@@ -67,10 +67,10 @@ class Menus:
         more.add_separator()
         more.add_command(label="Normal settings", command=settings.normal)
         add("Help", [("About", "", self.show_about), ("Version", "", self.show_version), None] + (
-            [("License...", "", lambda: show_license(app)),
-             ("Agreement and libraries", "", lambda: open_file(licensing.TERMS))]
-            if licensing.needed() else
-            [("Project page on GitHub", "", lambda: webbrowser.open(PROJECT))]))
+            [("License...", "", lambda: show_license(app))] if licensing.needed() else
+            [("Project page on GitHub", "", lambda: webbrowser.open(PROJECT))]) + (
+            [("Agreement and libraries", "", lambda: open_file(licensing.TERMS))]
+            if getattr(sys, "frozen", False) else []))
         self.root.config(menu=bar)
 
     def page_list(self, parent):

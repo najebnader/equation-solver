@@ -1,5 +1,5 @@
 """
-The ten pages on the left side of the window. Each page is one class.
+The pages on the left side of the window. Each page is one class.
 
 To add a page: write a class here that says which boxes it has (build) and what it solves
 (task), and add it to the list PAGES at the end of this file. The menus find it there.
@@ -12,6 +12,7 @@ from ..any_problem import ANY_EXAMPLES, ANY_KEYS, BLANK, solve_any
 from ..calculus import CALCULATORS, WIDE, calc_fields, formula_text, solve_calc
 from ..calculus_formulas import CALCULUS
 from ..equations import EXAMPLES, solve_text
+from ..fifty_formulas import ALL_FORMULAS, FORMULAS, formula_boxes, solve_formula
 from ..geometry import SHAPES, solve_geometry
 from ..integrals import PHYSICS_GROUPS, physical_boxes, solve_physical
 from ..integrals_topics import SYSTEMS
@@ -418,6 +419,23 @@ class Vectors(Tools):
     name, groups = "Vectors", TOOLS["Vectors"]
 
 
+class FiftyFormulas(Page):
+    """The formula in large letters, and a box for each of its values. One stays empty."""
+    name, groups, solve = "50 Formulas", FORMULAS, solve_formula
+
+    def build(self):
+        self.two_lists()
+        self.formula = ttk.Label(self.frame, font=self.app.font(15), anchor="center")
+        self.formula.pack(fill="x", pady=(0, 4))
+        self.label("Leave the value that you want to find empty", font=self.app.font(9))
+        self.three_columns()
+
+    def pick_topic(self, _event=None):
+        self.formula.config(text=ALL_FORMULAS[self.topics.get()][0].replace(", ", "\n"))
+        self.make_boxes(formula_boxes(self.topics.get()))
+        self.app.run()
+
+
 class AnyProblem(Page):
     """One box for everything, and buttons for the signs of a book."""
     name, all_examples = "Any Problem", ANY_EXAMPLES
@@ -489,4 +507,4 @@ class AnyProblem(Page):
 
 # The order of the pages. The last one stands first in the menus
 PAGES = [Equations, Geometry, Trigonometry, Calculus, Physics, Matrices, Statistics, Numerical,
-         Vectors, AnyProblem]
+         Vectors, FiftyFormulas, AnyProblem]

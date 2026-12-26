@@ -284,8 +284,11 @@ def solve_geometry(name, texts):
     return lines, lambda fig: draw_shapes(fig, name, values)
 
 
-def draw_shapes(fig, name, solutions):
-    """Draws the shape (or shapes) with real proportions and labelled sizes."""
+def draw_shapes(fig, name, solutions, letters=None):
+    """
+    Draws the shape (or shapes) with real proportions and labelled sizes. letters has other
+    letters for the sizes, see fifty_formulas.py. A size without a letter gets no text.
+    """
     shape = SHAPES[name]
     solid = any(d == 3 for _, _, d in shape["items"])
     for k, known in enumerate(solutions, 1):
@@ -295,7 +298,8 @@ def draw_shapes(fig, name, solutions):
         g = known if exact else shape["size"]
 
         def tag(s):
-            return f"{s} = {known[s]:.5g}" if s in known else s
+            text = s if letters is None else letters.get(s, "")
+            return f"{text} = {known[s]:.5g}" if text and s in known else text
         (draw_solid if solid else draw_flat)(ax, name, g, tag)
         title = name + (f" ({k})" if len(solutions) > 1 else "")
         ax.set_title(title + ("" if exact else " - not to scale"), fontsize=11)
@@ -324,6 +328,8 @@ def draw_flat(ax, name, g, tag):
 
     def height(px, top, base):
         """Dashed height from (px, top); extends the base if it falls outside."""
+        if not tag("h"):
+            return
         end = min(max(px, 0), base)
         if end != px:
             ax.plot([end, px], [0, 0], ":", color="#777")
@@ -333,7 +339,8 @@ def draw_flat(ax, name, g, tag):
         a, b = g["a"], g.get("b", g["a"])
         polygon([(0, 0), (a, 0), (a, b), (0, b)],
                 [tag("a"), tag("b" if name == "Rectangle" else "a"), "", ""])
-        side((0, 0), (a, b), tag("d"), (a, 0), "--")
+        if tag("d"):
+            side((0, 0), (a, b), tag("d"), (a, 0), "--")
     elif name == "Triangle":
         a, b, c = g["a"], g["b"], g["c"]
         px = (a * a + c * c - b * b) / (2 * a)

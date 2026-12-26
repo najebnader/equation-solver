@@ -36,6 +36,7 @@ python equation_solver.py
 | `stats.py` | الإحصاء والاحتمالات |
 | `numerical.py` | التحليل العددي |
 | `vectors.py` | المتجهات |
+| `fifty_formulas.py` | صفحة الخمسين قانونًا: جدول القوانين ومحرك واحد يحلها كلها |
 | `any_problem.py` | الصندوق الواحد لأي مسألة |
 
 **ملفات بيانات فقط** (بلا خطوات حل): `calculus_formulas.py` و `physics_topics.py` و `integrals_topics.py`
@@ -59,7 +60,7 @@ python equation_solver.py
 | الملف | عمله |
 |---|---|
 | `window.py` | النافذة وزر الحل |
-| `pages.py` | الصفحات العشر، كل صفحة صنف (class) واحد |
+| `pages.py` | صفحات البرنامج، كل صفحة صنف (class) واحد |
 | `plot_area.py` | الرسم وتحريك الأسهم بالفأرة |
 | `menus.py` | القوائم والحفظ |
 | `settings.py` | الإعدادات والألوان |
@@ -112,6 +113,7 @@ python check.py calculus
 | موضوع في المتجهات | دالة `ve_...` في `vectors.py` وسطر في `VECTORS` |
 | عملية على المصفوفات | دالة `op_...` في `matrix_operations.py` وسطر في `OPERATIONS` |
 | مسألة فيزياء | سطور في `physics_topics.py` فقط |
+| قانون في صفحة 50 Formulas | سطران في الجدول `FORMULAS` في `fifty_formulas.py` |
 | صفحة كاملة | صنف في `gui/pages.py` واسمه في القائمة `PAGES` |
 
 كل دالة حل ترجع شيئين: `lines` وهي سطور الحل، و `plot` وهي دالة الرسم (أو `None`).

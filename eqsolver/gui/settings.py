@@ -33,7 +33,7 @@ CHOICES = {
         "Ask to open it", "Always open it", "Never open it"]),
     "start": ("Start page", "Any Problem", [
         "Any Problem", "Equations", "Geometry", "Trigonometry", "Calculus", "Physics", "Matrices",
-        "Statistics", "Numerical", "Vectors", "The last open page"]),
+        "Statistics", "Numerical", "Vectors", "50 Formulas", "The last open page"]),
     "window": ("Window at the start", "Normal", ["Normal", "Whole screen", "As I left it"]),
 }
 # The choices that are only on or off: (title, what a new user has)

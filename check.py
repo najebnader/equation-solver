@@ -22,14 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECTED = os.path.join(HERE, "check_expected.gz")
 FILES = ["equations", "geometry", "trigonometry", "calculus", "calculus_formulas", "physics",
          "integrals", "matrix_types", "matrix_operations", "stats", "numerical", "vectors",
-         "any_problem"]
+         "fifty_formulas", "any_problem"]
 
 
 def topics(file):
     """The topics of a file with their examples:  (name, function, value, value...)"""
     from eqsolver import (
-        any_problem, calculus, equations, geometry, integrals, matrix_operations, matrix_types,
-        topics, trigonometry)
+        any_problem, calculus, equations, fifty_formulas, geometry, integrals, matrix_operations,
+        matrix_types, topics, trigonometry)
     example = lambda fields: {s: value for s, _, value in fields}
     if file == "equations":
         return [(k, equations.solve_text, v) for k, v in equations.EXAMPLES.items()]
@@ -58,6 +58,14 @@ def topics(file):
         return [(k, matrix_operations.solve_operation, k, {
             **dict(zip("AB", matrix_operations.operation_example(k))), "k": "2", "m": "3"})
             for k in matrix_operations.ALL_OPERATIONS]
+    if file == "fifty_formulas":                    # each formula also backwards: another box empty
+        found, solve = [], fifty_formulas.solve_formula
+        for k in fifty_formulas.ALL_FORMULAS:
+            boxes = example(fifty_formulas.formula_boxes(k))
+            first, last = next(s for s in boxes if boxes[s]), next(s for s in boxes if not boxes[s])
+            back = {**boxes, first: "", last: "0.5" if k.startswith("49") else "7"}
+            found += [(k, solve, k, boxes), (f"{k}, backwards", solve, k, back)]
+        return found
     if file == "any_problem":
         return [(k, any_problem.solve_any, v) for k, v in any_problem.ANY_EXAMPLES.items()]
     page = {"stats": "Statistics and Probability", "numerical": "Numerical Analysis",

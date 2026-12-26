@@ -9,7 +9,7 @@ from ..pdf import open_file, plot_picture, write_pdf
 from .pages import get_text
 from .settings import CHOICES, SETTINGS_ORDER, SWITCHES
 
-VERSION, VERSION_DATE = "26", "December 2026"
+VERSION, VERSION_DATE = "27", "December 2026"
 PROJECT = "https://github.com/najebnader/equation-solver"
 EDIT_KEYS = {"z": "<<Undo>>", "x": "<<Cut>>", "c": "<<Copy>>", "v": "<<Paste>>",
              "a": "<<SelectAll>>"}

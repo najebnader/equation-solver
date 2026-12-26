@@ -4,6 +4,14 @@ A desktop calculator in Python that solves math problems, shows the steps and dr
 result. You can also go the other way: **drag an arrow or a solution with the mouse, and
 the numbers and the equation change with it.**
 
+## Download for Windows
+
+**[⬇ Download EquationSolver_Full.exe](https://github.com/najebnader/equation-solver/raw/download/EquationSolver_Full.exe)** (84 MB)
+
+Open the file and the program starts. You do not need Python or a license key. If Windows shows
+"Windows protected your PC", press **More info** and then **Run anyway**: it says this because
+the file has no paid certificate.
+
 ![Typing a problem, then dragging a root and a vector with the mouse](docs/demo.gif)
 
 ## What it does
@@ -56,9 +64,9 @@ This works with the vectors and points of the Vectors page, the cross product of
 Matrices page, the roots of a polynomial, and the solutions of a system of equations.
 For example, moving the root 2 of `x^2 - 5x + 6 = 0` to 2.2 writes `x^2 - 5.2x + 6.6 = 0`.
 
-## Install and run
+## Run it from the code
 
-Download this repository, open a terminal in its folder, and then:
+This needs Python. Download this repository, open a terminal in its folder, and then:
 
 ```bash
 pip install -r requirements.txt

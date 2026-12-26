@@ -5,7 +5,9 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 from tkinter.font import families
 
+from .. import licensing
 from ..pdf import open_file, plot_picture, write_pdf
+from .license_window import show_license
 from .pages import get_text
 from .settings import CHOICES, SETTINGS_ORDER, SWITCHES
 
@@ -64,8 +66,11 @@ class Menus:
                 more.add_cascade(label=title, menu=menu)
         more.add_separator()
         more.add_command(label="Normal settings", command=settings.normal)
-        add("Help", [("About", "", self.show_about), ("Version", "", self.show_version), None,
-                     ("Project page on GitHub", "", lambda: webbrowser.open(PROJECT))])
+        add("Help", [("About", "", self.show_about), ("Version", "", self.show_version), None] + (
+            [("License...", "", lambda: show_license(app)),
+             ("Agreement and libraries", "", lambda: open_file(licensing.TERMS))]
+            if licensing.needed() else
+            [("Project page on GitHub", "", lambda: webbrowser.open(PROJECT))]))
         self.root.config(menu=bar)
 
     def page_list(self, parent):
@@ -163,7 +168,8 @@ class Menus:
     def show_about(self):
         messagebox.showinfo("About", f"Equation Solver\nVersion {VERSION}\n\nSolves math problems, "
                             "shows the steps and draws the result.\n\nMade by najebnader\n"
-                            f"License: MIT\n{PROJECT}", parent=self.root)
+                            + (licensing.status_text() if licensing.needed() else
+                               f"License: MIT\n{PROJECT}"), parent=self.root)
 
     def show_version(self):
         from importlib.metadata import version

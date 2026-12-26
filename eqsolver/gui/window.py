@@ -9,9 +9,11 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter.font import Font, nametofont
 
+from .. import licensing
 from ..equations import EXAMPLES
 from ..errors import report
 from ..reading import MissingValues, UserError
+from .license_window import show_license
 from .menus import Menus
 from .pages import PAGES, get_text
 from .plot_area import PlotArea
@@ -64,6 +66,8 @@ class Window:
         self.settings.apply()
         self.settings.place_window()
         self.open_tab()
+        if licensing.status()[0] == "over":
+            root.after(300, show_license, self)
 
     # ----- the parts of the window -----
     def font(self, size, family="Segoe UI", weight="normal"):
@@ -136,7 +140,7 @@ class Window:
         """The first time a tab opens, show its first item."""
         page = self.page
         self.page_name.set(page.name)
-        self.root.title(f"Equation Solver - {page.name}")
+        self.show_status()
         if self.skip:
             self.skip = False
         elif page.opened:                           # show its own result again
@@ -144,6 +148,11 @@ class Window:
         else:
             page.opened = True
             page.first_time()
+
+    def show_status(self):
+        """The title of the window: the page, and what is left of the trial."""
+        trial = "" if licensing.status()[0] == "full" else f"   ({licensing.status_text()})"
+        self.root.title(f"Equation Solver - {self.page.name}{trial}")
 
     def fit_page(self):
         """The page is only as high as it needs, so the result gets the rest."""
@@ -194,6 +203,10 @@ class Window:
     def run(self, _event=None, quiet=False):
         """Solves what the open page says. With quiet the old result stays until then."""
         if self.hold:
+            return "break"
+        if licensing.status()[0] == "over":
+            self.write(["✗ The trial is over.", "", "To go on, buy a license key: open the menu "
+                        "Help and choose License."])
             return "break"
         page = self.page
         self.place.set(f"{page.name}|{page.topics.get() if page.topics else ''}")

@@ -1,0 +1,16 @@
+EQUATION SOLVER - LICENSE AGREEMENT
+
+Copyright (c) 2026 najebnader. All rights reserved.
+
+1. Trial. You may use the program free of charge for the days of the trial. After that you
+   need a license key.
+2. License. A key gives one buyer the right to use the program on one computer, without a
+   limit of time.
+3. Not allowed. You may not sell, rent or give away the program with a key, share a key, or
+   remove or go around the license check.
+4. Your work. The solutions and PDF files that you make with the program are yours.
+5. No warranty. The program is provided "as is". Check important results in another way. As
+   far as the law allows, the seller is not liable for damage from using the program, and in
+   no case for more than the price that you paid.
+6. Libraries. The program contains free libraries of other authors. Their own licenses, which
+   follow below, hold for these parts.

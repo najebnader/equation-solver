@@ -30,6 +30,9 @@ change with it. The small arrows x, y and z change only one number. This works w
     the equation in the box changes, so that its solution is where you put it
 In space, drag an empty place to turn the plot.
 
+The menus: File, Edit, Problems (the ten pages), Settings and Help. The settings are kept
+in the file .equation_solver.json in your home folder.
+
 Install (once):   pip install sympy numpy scipy matplotlib
 Run:              python equation_solver.py
 
@@ -62,6 +65,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != HERE]
 
 import io
+import json
 import multiprocessing as mp
 import pickle
 import queue
@@ -71,6 +75,7 @@ import textwrap
 import threading
 import time
 import warnings
+import webbrowser
 
 import numpy as np
 import sympy as sp
@@ -9761,6 +9766,29 @@ def open_file(path):
 # ---------------------------------------------------------------------------
 # Section 18: Graphical interface
 # ---------------------------------------------------------------------------
+VERSION, VERSION_DATE = "24", "December 2026"
+PROJECT = "https://github.com/najebnader/equation-solver"
+SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".equation_solver.json")
+TEXT_SIZES = {"Small": 0.85, "Normal": 1, "Large": 1.25}
+EDIT_KEYS = {"z": "<<Undo>>", "x": "<<Cut>>", "c": "<<Copy>>", "v": "<<Paste>>",
+             "a": "<<SelectAll>>"}
+
+
+def read_settings():
+    """What the user chose in the menu Settings, or {} the first time."""
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as file:
+            saved = json.load(file)
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def write_settings(settings):
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as file:
+        json.dump(settings, file)
+
+
 EXAMPLES = {
     "Linear": "2x + 6 = 0",
     "Quadratic": "x^2 - 5x + 6 = 0",
@@ -9781,6 +9809,7 @@ EXAMPLES = {
 def main():
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
+    from tkinter.font import Font, nametofont
     from matplotlib.backends.backend_tkagg import (
         FigureCanvasTkAgg, NavigationToolbar2Tk)
     from matplotlib.figure import Figure
@@ -9789,19 +9818,38 @@ def main():
     root.title("Equation Solver")
     root.geometry("1180x720")
     root.minsize(900, 600)
-    mono, ui = ("Consolas", 13), ("Segoe UI", 11)
-    ttk.Style().configure(".", font=ui)
+    settings = read_settings()
+    text_size = tk.StringVar(value=settings.get("size"))
+    if text_size.get() not in TEXT_SIZES:
+        text_size.set("Normal")
+    fonts = {}
+
+    def scaled(size):
+        return round(size * TEXT_SIZES[text_size.get()])
+
+    def font(size, family="Segoe UI", weight="normal"):
+        """One font object for each kind of text, so that Settings can change its size."""
+        key = size, family, weight
+        if key not in fonts:
+            fonts[key] = Font(root, family=family, size=scaled(size), weight=weight)
+        return fonts[key]
+
+    for name in ("TkTextFont", "TkDefaultFont"):        # the lists use these two
+        fonts[nametofont(name, root).cget("size"), name] = nametofont(name, root)
+    mono = font(13, "Consolas")
+    ttk.Style().configure(".", font=font(11))
+    ttk.Style().configure("Page.TMenubutton", font=font(12, weight="bold"))
 
     side = ttk.Frame(root, padding=12)
     side.pack(side="left", fill="y")
     right = ttk.Frame(root)
     right.pack(side="right", fill="both", expand=True)
 
-    # Ten pages. Their buttons are in two rows, because one row is not wide enough
+    # Ten pages. The button with the name of the open page shows the list of all of them
     ttk.Style().layout("Pages.TNotebook.Tab", [])       # hides the normal tabs
-    chooser = ttk.Frame(side)
-    chooser.pack(fill="x", pady=(0, 4))
-    chooser.columnconfigure(tuple(range(5)), weight=1)
+    page_name = tk.StringVar()
+    chooser = ttk.Menubutton(side, textvariable=page_name, style="Page.TMenubutton")
+    chooser.pack(fill="x", pady=(0, 6))
     tabs = ttk.Notebook(side, style="Pages.TNotebook")
     tabs.pack(fill="x")
     page = ttk.Frame(tabs, padding=8)
@@ -9820,23 +9868,29 @@ def main():
     for tool_page, name in zip(tool_pages, ("Statistics", "Numerical", "Vectors")):
         tabs.add(tool_page, text=name)
     any_page, ANY = ttk.Frame(tabs, padding=8), len(tabs.tabs())
-    tabs.add(any_page, text="Any Problem")          # the last page, but the first button
-    tabs.select(any_page)
-    chosen_page = tk.IntVar(value=ANY)
-    for place, k in enumerate([ANY, *range(ANY)]):
-        tk.Radiobutton(chooser, text=tabs.tab(k, "text"), value=k, variable=chosen_page,
-                       indicatoron=False, selectcolor="#cfe0f2", font=("Segoe UI", 10),
-                       padx=4, pady=2, command=lambda: tabs.select(chosen_page.get())
-                       ).grid(row=place // 5, column=place % 5, sticky="ew", padx=1, pady=1)
+    tabs.add(any_page, text="Any Problem")          # the last page, but the first in the list
+    names = [tabs.tab(k, "text") for k in range(ANY + 1)]
+    start_page = tk.StringVar(value=settings.get("start"))
+    if start_page.get() not in names:
+        start_page.set("Any Problem")
+    tabs.select(names.index(start_page.get()))
+
+    def page_list(parent):
+        """A menu with the ten pages, with a mark at the open one."""
+        menu = tk.Menu(parent, tearoff=False)
+        for name in (names[ANY], *names[:ANY]):
+            menu.add_radiobutton(label=name, variable=page_name, value=name,
+                                 command=lambda: tabs.select(names.index(page_name.get())))
+        return menu
+    chooser.config(menu=page_list(chooser))
 
     # Any Problem: one box for everything, and buttons for the signs of a book
-    ttk.Label(any_page, text="Any Problem: write it as in the book", anchor="w",
-              font=("Segoe UI", 12, "bold")).pack(fill="x")
+    ttk.Label(any_page, text="Write the problem as in the book", anchor="w").pack(fill="x")
     keys = ttk.Frame(any_page)
     keys.pack(fill="x", pady=(6, 2))
     keys.columnconfigure(tuple(range(7)), weight=1, uniform="k")
     for k, (name, text) in enumerate(ANY_KEYS):
-        tk.Button(keys, text=name, font=("Segoe UI", 11), padx=0, pady=1, takefocus=False,
+        tk.Button(keys, text=name, font=font(11), padx=0, pady=1, takefocus=False,
                   command=lambda text=text: type_sign(text)
                   ).grid(row=k // 7, column=k % 7, sticky="ew", padx=1, pady=1)
     any_box = tk.Text(any_page, height=5, width=42, font=mono, undo=True, wrap="word")
@@ -9921,8 +9975,6 @@ def main():
     calc_entries = {}
 
     # Physics tab: topic and its boxes
-    ttk.Label(phys_page, text="Integrals in the Physical World", anchor="w",
-              font=("Segoe UI", 12, "bold")).pack(fill="x")
     group_box = ttk.Combobox(phys_page, values=list(PHYSICS_GROUPS), state="readonly")
     group_box.pack(fill="x", pady=(6, 0))
     phys_box = ttk.Combobox(phys_page, state="readonly", height=22)
@@ -9933,14 +9985,12 @@ def main():
     phys_entries = {}
 
     # Matrices tab: types or operations, the matrices A and B as text, and k and m
-    ttk.Label(matrix_page, text="Matrices: Types and Operations", anchor="w",
-              font=("Segoe UI", 12, "bold")).pack(fill="x")
     matrix_group = ttk.Combobox(matrix_page, values=list(MATRIX_GROUPS), state="readonly")
     matrix_group.pack(fill="x", pady=(6, 0))
     matrix_box = ttk.Combobox(matrix_page, state="readonly", height=24)
     matrix_box.pack(fill="x", pady=(6, 6))
     ttk.Label(matrix_page, text="One row per line, spaces between elements",
-              anchor="w", font=("Segoe UI", 9)).pack(fill="x")
+              anchor="w", font=font(9)).pack(fill="x")
     row = ttk.Frame(matrix_page)
     row.pack(fill="x")
     row.columnconfigure((0, 1), weight=1, uniform="m")
@@ -9949,7 +9999,7 @@ def main():
         matrix_cells[name] = ttk.Frame(row)
         matrix_cells[name].grid(row=0, column=k, sticky="ew", padx=(0, 4 - 4 * k))
         ttk.Label(matrix_cells[name], text=f"Matrix {name}", anchor="w",
-                  font=("Segoe UI", 9)).pack(fill="x")
+                  font=font(9)).pack(fill="x")
         matrix_entries[name] = tk.Text(matrix_cells[name], height=6, width=12, font=mono,
                                        undo=True, wrap="none")
         matrix_entries[name].pack(fill="x")
@@ -9961,9 +10011,7 @@ def main():
 
     # Statistics, Numerical and Vectors: each has a list of groups, topics and boxes
     tools = []
-    for tool_page, (title, groups) in zip(tool_pages, TOOLS.items()):
-        ttk.Label(tool_page, text=title, anchor="w",
-                  font=("Segoe UI", 12, "bold")).pack(fill="x")
+    for tool_page, groups in zip(tool_pages, TOOLS.values()):
         first = ttk.Combobox(tool_page, values=list(groups), state="readonly")
         first.pack(fill="x", pady=(6, 0))
         second = ttk.Combobox(tool_page, state="readonly", height=16)
@@ -9977,13 +10025,15 @@ def main():
     row.pack(fill="x", pady=4)
     save = ttk.Button(row, text="Save as PDF", state="disabled")
     save.pack(side="right", ipady=5, padx=(4, 0))
+    clear = ttk.Button(row, text="Clear", width=6)
+    clear.pack(side="right", ipady=5, padx=(4, 0))
     button = ttk.Button(row, text="Solve and Plot  (Ctrl+Enter)")
     button.pack(side="left", fill="x", expand=True, ipady=5)
     frame = ttk.Frame(side)
     frame.pack(fill="both", expand=True, pady=(8, 0))
     bar = ttk.Scrollbar(frame)
     bar.pack(side="right", fill="y")
-    output = tk.Text(frame, width=42, font=("Consolas", 12), wrap="word",
+    output = tk.Text(frame, width=42, font=font(12, "Consolas"), wrap="word",
                      state="disabled", bg="#f7f7f4", yscrollcommand=bar.set)
     output.pack(side="left", fill="both", expand=True)
     bar.config(command=output.yview)
@@ -10000,27 +10050,30 @@ def main():
             output.insert("end", line + "\n")
         output.config(state="disabled")
 
-    done = queue.Queue()
+    job = {"answer": None}                          # the queue for the answer that we wait for
     waiting, opened = [], {0, ANY}
-    asked = []                                      # the text and the lines that it needs
     shown = {}                                      # what the PDF file will say
 
-    def work(args):
+    def work(args, answer):
+        needed = None                   # the text, and the lines that are missing in it
         try:
             solver, *rest = args
-            done.put((*solver(*rest), True))
+            result = (*solver(*rest), True)
         except UserError as err:
             if isinstance(err, MissingValues):
-                asked[:] = rest[0], err.lines
-            done.put((str(err).split("\n"), None, False))
+                needed = rest[0], err.lines
+            result = str(err).split("\n"), None, False
         except Exception as err:
-            done.put((["Could not solve this.", f"{type(err).__name__}: {err}"], None, False))
+            result = ["Could not solve this.", f"{type(err).__name__}: {err}"], None, False
+        answer.put((*result, needed))
 
-    def poll():
+    def poll(answer):
+        if answer is not job["answer"]:
+            return                      # cleared in the meantime: nobody wants this answer
         try:
-            lines, plot, solved = done.get_nowait()
+            lines, plot, solved, needed = answer.get_nowait()
         except queue.Empty:
-            root.after(100, poll)
+            root.after(100, poll, answer)
             return
         write(lines)
         moving.clear()
@@ -10035,11 +10088,8 @@ def main():
         button.config(state="normal")
         shown["lines"] = lines
         save.config(state="normal" if solved else "disabled")
-        if asked:
-            text, needed = asked
-            asked.clear()
-            if not waiting and any_box.get("1.0", "end") == text:
-                ask_values(text.split("\n"), needed)
+        if needed and not waiting and any_box.get("1.0", "end") == needed[0]:
+            ask_values(needed[0].split("\n"), needed[1])
         if waiting:                     # the user chose something else in the meantime
             waiting.clear()
             run()
@@ -10158,7 +10208,7 @@ def main():
         box.insert("1.0" if isinstance(box, tk.Text) else 0, text)
         if not isinstance(box, tk.Text):            # smaller letters, to see x, y and z
             size = len(text)
-            box.config(font=(mono[0], mono[1] if size < 11 else 10 if size < 16 else 8))
+            box.config(font=font(13 if size < 11 else 10 if size < 16 else 8, "Consolas"))
 
     def redraw():
         """Writes the new numbers in the boxes, solves again and draws again."""
@@ -10309,6 +10359,143 @@ def main():
             lines.append("Angles in " + ("degrees" if unit.get() == "deg" else "radians"))
         return {"page": tabs.tab(k, "text"), "problem": lines}
 
+    def page_inputs():
+        """The boxes of the open page that the user can write in."""
+        k = tabs.index("current")
+        if k == 0:
+            return [entry, *known.values(), *limits]
+        if k == ANY:
+            return [any_box]
+        if k == 5:
+            return [*matrix_entries.values(), *matrix_numbers.values()]
+        named = {1: geo_entries, 2: trig_entries, 3: calc_entries, 4: phys_entries}
+        return [q for q in (named[k] if k in named else tools[k - 6][4]).values()
+                if not isinstance(q, ttk.Combobox)]
+
+    def clear_page():
+        """Empties the boxes of the open page, the result and the plot."""
+        boxes = page_inputs()
+        for box in boxes:
+            if isinstance(box, tk.Text):            # one Ctrl+Z brings the text back
+                box.edit_separator()
+            set_text(box, "")
+        for examples in (combo, any_list):
+            examples.set("")
+        job["answer"] = None                        # if it is still solving: see poll()
+        for q in (waiting, moving, after):
+            q.clear()
+        button.config(state="normal")
+        save.config(state="disabled")
+        write([])
+        draw_plot(None)
+        if boxes:
+            boxes[0].focus_set()
+
+    # ----- the menus -----
+    def edit(sign):
+        """Cut, copy and the like, in the box where the cursor is."""
+        try:
+            box = root.focus_get()
+        except KeyError:                            # an open list
+            return
+        if not isinstance(box, (tk.Text, ttk.Entry)):
+            box = next(iter(page_inputs()), output)
+        marked = box.tag_ranges("sel") if isinstance(box, tk.Text) else box.selection_present()
+        if sign == "<<Copy>>" and not marked:       # then a marked part of the solution
+            box = output
+        box.event_generate(sign)
+
+    def copy_solution():
+        root.clipboard_clear()
+        root.clipboard_append(get_text(output).strip())
+
+    def shortcut(event):
+        """Ctrl+S and Ctrl+N. Also Ctrl+C and the like while the keyboard writes Arabic."""
+        key = event.keysym.lower()
+        if sys.platform == "win32" and event.state & 0x20000:
+            return                                  # AltGr writes signs on some keyboards
+        if not (len(key) == 1 and key.isascii()) and sys.platform == "win32" \
+                and chr(event.keycode) in "ACNSVXZ":
+            key = chr(event.keycode).lower()        # the place of the key, not its letter
+            if key in EDIT_KEYS:
+                edit(EDIT_KEYS[key])
+        if key == "s":
+            save.invoke()
+        elif key == "n":
+            clear_page()
+
+    def set_size():
+        for (size, *_), kind in fonts.items():
+            kind.config(size=scaled(size))
+        root.after_idle(fit_page)
+
+    def change_settings():
+        set_size()
+        try:
+            write_settings({"size": text_size.get(), "start": start_page.get()})
+        except OSError as err:
+            messagebox.showwarning("Settings", "The new settings work now, but they could not be "
+                                   f"saved for the next time:\n{err.strerror}", parent=root)
+
+    def normal_settings():
+        text_size.set("Normal")
+        start_page.set("Any Problem")
+        change_settings()
+
+    def show_about():
+        messagebox.showinfo("About", f"Equation Solver\nVersion {VERSION}\n\nSolves math problems, "
+                            "shows the steps and draws the result.\n\nMade by najebnader\n"
+                            f"License: MIT\n{PROJECT}", parent=root)
+
+    def show_version():
+        from importlib.metadata import version
+        parts = [f"{q}  {version(q)}" for q in ("sympy", "numpy", "scipy", "matplotlib")]
+        messagebox.showinfo("Version", f"Equation Solver\nVersion {VERSION}  ({VERSION_DATE})\n\n"
+                            f"Python  {sys.version.split()[0]}\n"
+                            f"Tk  {root.tk.call('info', 'patchlevel')}\n" + "\n".join(parts),
+                            parent=root)
+
+    def make_menus():
+        bar = tk.Menu(root, tearoff=False)
+
+        def add(name, items, **more):
+            """items: (text, keys, function), or None for a line between two groups"""
+            menu = tk.Menu(bar, tearoff=False, **more)
+            for item in items:
+                if item is None:
+                    menu.add_separator()
+                else:
+                    menu.add_command(label=item[0], accelerator=item[1], command=item[2])
+            bar.add_cascade(label=name, menu=menu, underline=0)
+            return menu
+
+        def choices(parent, name, variable, values):
+            menu = tk.Menu(parent, tearoff=False)
+            for value in values:
+                menu.add_radiobutton(label=value, variable=variable, value=value,
+                                     command=change_settings)
+            parent.add_cascade(label=name, menu=menu)
+        file = add("File", [
+            ("New problem", "Ctrl+N", clear_page), ("Save as PDF...", "Ctrl+S", save_as), None,
+            ("Exit", "", root.destroy)],
+            postcommand=lambda: file.entryconfig(1, state=str(save["state"])))
+        add("Edit", [
+            ("Undo", "Ctrl+Z", lambda: edit("<<Undo>>")), None,
+            ("Cut", "Ctrl+X", lambda: edit("<<Cut>>")),
+            ("Copy", "Ctrl+C", lambda: edit("<<Copy>>")),
+            ("Paste", "Ctrl+V", lambda: edit("<<Paste>>")),
+            ("Select all", "Ctrl+A", lambda: edit("<<SelectAll>>")), None,
+            ("Copy the solution", "", copy_solution)])
+        bar.add_cascade(label="Problems", menu=page_list(bar), underline=0)
+        more = add("Settings", [])
+        choices(more, "Text size", text_size, TEXT_SIZES)
+        choices(more, "Start page", start_page, (names[ANY], *names[:ANY]))
+        more.add_separator()
+        more.add_command(label="Normal settings", command=normal_settings)
+        add("Help", [("About", "", show_about), ("Version", "", show_version), None,
+                     ("Project page on GitHub", "", lambda: webbrowser.open(PROJECT))])
+        root.config(menu=bar)
+
     def save_as():
         """Asks for a name, and writes the solution that is on the screen."""
         now, picture = dict(shown), plot_picture(fig) if fig.axes else None
@@ -10351,8 +10538,9 @@ def main():
         shown.update(problem())
         if not quiet:
             write(["Solving..."])
-        threading.Thread(target=work, args=(args,), daemon=True).start()
-        root.after(100, poll)
+        job["answer"] = queue.Queue()
+        threading.Thread(target=work, args=(args, job["answer"]), daemon=True).start()
+        root.after(100, poll, job["answer"])
 
     def make_boxes(parent, entries, fields, wide=(), choices={}):
         """One input box for each (symbol, name); wide ones take a whole row.
@@ -10367,7 +10555,7 @@ def main():
             cell.grid(row=place // 3, column=place % 3, columnspan=size, sticky="ew",
                       padx=3, pady=3)
             place += size
-            ttk.Label(cell, text=name, anchor="w", font=("Segoe UI", 9)).pack(fill="x")
+            ttk.Label(cell, text=name, anchor="w", font=font(9)).pack(fill="x")
             if s in choices:
                 entries[s] = ttk.Combobox(cell, values=choices[s], state="readonly")
             else:
@@ -10508,7 +10696,8 @@ def main():
 
     def open_tab(_event=None):
         """The first time a tab opens, show its first item."""
-        chosen_page.set(tabs.index("current"))
+        page_name.set(tabs.tab("current", "text"))
+        root.title(f"Equation Solver - {page_name.get()}")
         if tabs.index("current") in opened:         # show its own result again
             run()
             return
@@ -10582,6 +10771,9 @@ def main():
 
     button.config(command=run)
     save.config(command=save_as)
+    clear.config(command=clear_page)
+    make_menus()
+    root.bind_all("<Control-KeyPress>", shortcut)
     combo.bind("<<ComboboxSelected>>", pick)
     shape_box.bind("<<ComboboxSelected>>", pick_shape)
     shape_box.set(next(iter(SHAPES)))
@@ -10607,7 +10799,8 @@ def main():
     entry.insert("1.0", EXAMPLES["Quadratic"])
     any_box.insert("1.0", next(iter(ANY_EXAMPLES.values())))
     any_box.focus_set()
-    run()
+    set_size()
+    open_tab()
     root.mainloop()
 
 

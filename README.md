@@ -23,6 +23,16 @@ the numbers and the equation change with it.**
 
 ![A system of three equations in space](docs/system3d.png)
 
+## The menus
+
+| Menu | What it does |
+| --- | --- |
+| File | a new problem, save as PDF, exit |
+| Edit | undo, cut, copy, paste, select all, copy the solution |
+| Problems | the ten pages. The button with the name of the page opens the same list |
+| Settings | the size of the text, and the page that opens first |
+| Help | about the program, its version, and this page |
+
 ## Moving things with the mouse
 
 - **Drag a circle or its arrow** to change all its numbers.
@@ -52,7 +62,7 @@ it with `sudo apt install python3-tk`. Tested with Python 3.12 on Linux.
 
 The program opens on the **Any Problem** page. Type a problem as the book writes it and
 press *Solve and Plot*. The buttons above the box type the signs, and the Tab key goes to
-the next empty place.
+the next empty place. **Clear** empties the boxes of the open page, the result and the plot.
 
 | You type | It means |
 | --- | --- |

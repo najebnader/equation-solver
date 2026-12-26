@@ -119,6 +119,44 @@ def normalize(text):
     return re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", text)
 
 
+# What a function without brackets takes, as in  sin 2x cos x  or  ln x^2  or  sin pi/6
+NAMES = r"log_\d+(?!\d)|" + "|".join(rf"{f}(?!\d)" if "log" in f else f
+                                     for f in sorted(FUNCS, key=len, reverse=True))
+NUMBER = r"\d+(?:\.\d+)?(?![\d.])"
+GROUP = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
+WORD = rf"(?!(?:{NAMES})(?![A-Za-z]))[A-Za-z]+(?:\0[A-Za-z]+)*\d*(?![\w\0'])"
+POWER = rf"(?:\s*\^\s*(?:-?{NUMBER}|{GROUP}|{WORD}))?"
+TERM = rf"(?:pi(?![A-Za-z])\s*\*?\s*)?{WORD}(?!\(){POWER}"
+BARE = re.compile(
+    rf"(?<![A-Za-z])({NAMES})(?![A-Za-z])({POWER})\s*(?!\()("
+    rf"-?(?:(?:{NUMBER}\s*\*?\s*)?(?:{TERM}|{GROUP})|{NUMBER}{POWER}(?!\s*\*?\s*\())"
+    rf"|\|[^|]+\||(?:{NAMES})(?![A-Za-z]){POWER}\s*{GROUP})(\s*/\s*{NUMBER}(?!\s*\())?", re.I)
+ROOT = re.compile(rf"(?<![A-Za-z])(sqrt|cbrt)\s*({NUMBER})(?=\s*[*(]|\s+[^\s^]|\s*$)",
+                  re.I)
+ANGLES = "sin|cos|tan|cot|sec|csc"
+
+
+def close_functions(text):
+    """
+    Writes the brackets that books leave out:  sin 2x cos x  ->  sin(2x) cos(x).
+    Without them sympy would read  sin(2x·cos x).  Also  sin^-1 x  ->  asin(x)
+    """
+    text = re.sub(rf"(?<![A-Za-z])({ANGLES})\s*\^\s*(?:-1(?![\d.])|\(\s*-1\s*\))", r"a\1 ", text,
+                  flags=re.I)
+    text = ROOT.sub(r"\1(\2)", text)                # √2 x  is  √2 times x
+
+    def bracket(m):
+        name, power, inside, part = m.groups("")
+        if part and re.search("pi", inside, re.I) and re.fullmatch(ANGLES, name, re.I):
+            inside, part = inside + part, ""        # sin pi/6, but  sin x/2  is  sin(x)/2
+        return f"{name}{power}({inside}){part}"
+    for _ in range(9):                              # ln sin x  ->  ln sin(x)  ->  ln(sin(x))
+        old, text = text, BARE.sub(bracket, text)
+        if old == text:
+            break
+    return text
+
+
 def parse_side(text, extra=None):
     """Turns text such as 2x^2 + e^x into a mathematical expression."""
     names = {**FUNCS, **LETTERS, "pi": sp.pi, **(extra or {})}
@@ -133,6 +171,7 @@ def parse_side(text, extra=None):
     # e^2x means e^(2x), and e^-3x^2 means e^(-3x^2)
     text = re.sub(r"(?<![A-Za-z])([eE])\s*\^\s*(-?\d+(?:\.\d+)?\s*[xyzt](?:\^\d+)?)"
                   r"(?![A-Za-z^(])", r"\1^(\2)", text)
+    text = close_functions(text)
     text = re.sub(r"(\d)([A-Za-z])", r"\1 * \2", text)      # 2x  ->  2 * x
 
     def word(match):
@@ -1162,6 +1201,7 @@ def solve_ode(parts, user_range):
             extra[f"D{c}{n}"] = funcs[c].diff(var, n)
             return f" D{c}{n} "
         text = re.sub(r"([xyz])('+)", token, text)
+        text = close_functions(text)
         # xy  ->  x y  so functions and variables are not mixed up
         text = re.sub(r"\b[xyzt]{2,}\b", lambda m: " ".join(m.group()), text)
         left, right = parse_equation(text, extra)
@@ -8917,13 +8957,7 @@ def solve_tool(name, texts):
 BLANK = "□"                                         # an empty place, to be filled in
 RAISED = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-"))
 LOWERED = dict(zip("₀₁₂₃₄₅₆₇₈₉₊₋", "0123456789+-"))
-NAMES = "|".join(sorted((f for f in FUNCS if f.isalpha()), key=len, reverse=True))
-GLUED = re.compile(f"([a-z]*?)({NAMES})([a-z]?)")
-# What a function without brackets takes, as in  sin 2x cos x  or  ln x^2  or  sin pi/6
-PRODUCT = (r"(?:\d+(?:\.\d+)?)?\s*(?:pi(?![a-z]))?\s*[a-z](?:\0[a-z])*(?![a-z\0(])"
-           r"(?:\s*\^\s*(?:\d+|\([^()]*\)|[a-z](?![a-z])))?|(?:\d+(?:\.\d+)?)?\s*pi(?![a-z])")
-BARE = re.compile(rf"(?<![a-z])({NAMES}|log_\d+)((?:\s*\^\s*(?:\d+|\([^()]*\)))?)\s*(?!\()"
-                  rf"(-?(?:{PRODUCT})|\|[^|]+\||(?:{NAMES})\s*\([^()]*\))(/\d+)?")
+GLUED = re.compile("([a-z]*?)(" + "|".join(sorted(FUNCS, key=len, reverse=True)) + ")([a-z]?)")
 VERBS = re.compile(r"^(?:(?:please|solve|find|compute|calculate|evaluate|what is|the|value of)"
                    r"\b[\s:]*|(?:integral|limit|sum)\s+(?=∫|lim|[∑Σσ]))+")
 
@@ -9074,19 +9108,9 @@ def book_signs(text):
         return " ".join(filter(None, (word(re.match(".*", q)) if q else "" for q in (
             glued[1], glued[2], glued[3]))))
     text = re.sub("[a-z]+", word, text)
-    text = re.sub(r"(?<![a-z])(sin|cos|tan|cot|sec|csc)\s*\^\s*(?:-1(?!\d)|\(\s*-1\s*\))",
-                  r"a\1", text)
     text = re.sub(r"(?<![a-z])log(?:_\s*\(?\s*(\d+)\s*\)?|(\d+)(?=\s*\(|\s+[a-z]))",
                   lambda m: f"log_{m[1] or m[2]} ", text).replace("log_10 ", "log ")
-    text = re.sub(r"(?<![a-z])(sqrt|cbrt)\s+(\d+(?:\.\d+)?)(?=\s)", r"\1(\2)", text)
-
-    def bracket(m):
-        name, power, inside, part = m.groups("")
-        if part and "pi" in inside and name in ("sin", "cos", "tan", "cot", "sec", "csc"):
-            return f"{name}{power}({inside}{part})"                     # sin pi/6
-        return f"{name}{power}({inside}){part}"                         # sqrt x/2
-    for _ in range(4):                              # ln sin x  ->  ln sin(x)  ->  ln(sin(x))
-        text = BARE.sub(bracket, text)
+    text = close_functions(text)
     while m := re.search(r"log_(\d+)\s*(?=\()", text):
         inside, rest = group(text[m.end():])
         text = f"{text[:m.start()]}(ln({inside})/ln({m[1]})){rest}"

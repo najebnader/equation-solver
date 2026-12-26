@@ -81,6 +81,7 @@ The answer is 7. The page does not solve inequalities or problems written in wor
 | --- | --- |
 | `x^2 - 5x + 6 = 0` | a quadratic equation |
 | `e^(2x) - 3e^x + 2 = 0` | an exponential equation |
+| `sin 2x cos x = 1/2` | the same as `sin(2x) * cos(x) = 1/2` |
 | `x + y = 3` and `x - y = 1`, one per line | a system |
 | `y'' + 4y = 0`, `y(0) = 1`, `y'(0) = 0`, one per line | a differential equation with conditions |
 | `٢س + ٦ = ٠` | Arabic letters and digits work too |

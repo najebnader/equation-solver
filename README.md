@@ -77,6 +77,12 @@ of the numbers:
 
 The answer is 7. The page does not solve inequalities or problems written in words.
 
+## Saving a solution
+
+**Save as PDF**, next to *Solve and Plot*, writes the problem, the solution with its steps
+and the plot on A4 sheets. The plot is saved as you see it, also after you turned it or
+moved a point. The button works on all the pages.
+
 ## How to type an equation
 
 | You type | It means |

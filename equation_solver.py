@@ -20,6 +20,7 @@ Solves and plots:
  15) Vectors: products, lines and planes, gradient, divergence and curl
  16) Any problem: one box that reads equations, integrals, derivatives, limits, sums and
      matrices as a book writes them, such as  ∫ 0 to 3 (3 - x) dx
+ 17) Save as PDF: the problem, the solution with its steps, and the plot in one file
 
 Moving with the mouse: drag a circle or its arrow, and the numbers and the solution
 change with it. The small arrows x, y and z change only one number. This works with
@@ -49,7 +50,8 @@ File sections:
   Section 14: Numerical analysis
   Section 15: Vectors
   Section 16: One box for any problem
-  Section 17: Graphical interface
+  Section 17: Saving a solution as a PDF file
+  Section 18: Graphical interface
 """
 import os
 import sys
@@ -59,10 +61,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != HERE]
 
+import io
 import multiprocessing as mp
 import pickle
 import queue
 import re
+import subprocess
+import textwrap
 import threading
 import time
 import warnings
@@ -580,6 +585,7 @@ def draw_handles(fig, chosen, axis=None):
             marks.append(ax.annotate(h.label, h.point, (-12, 10), fontsize=12,
                                      textcoords="offset points") if flat else
                          ax.text(*h.point, f"{h.label}   ", fontsize=12, ha="right"))
+            marks[-1].on_paper = True               # see plot_picture()
         if not mine:
             continue
         alone = len(h.names) > 0
@@ -9663,7 +9669,97 @@ ANY_KEYS = [
 
 
 # ---------------------------------------------------------------------------
-# Section 17: Graphical interface
+# Section 17: Saving a solution as a PDF file
+# ---------------------------------------------------------------------------
+def plot_picture(fig):
+    """The plot as it is on the screen, but without the signs for the mouse."""
+    signs = [m for m in getattr(fig, "marks", []) if not hasattr(m, "on_paper")]
+    for m in signs:
+        m.set_visible(False)
+    data = io.BytesIO()
+    try:
+        fig.savefig(data, format="png", dpi=1700 / fig.get_figwidth(), facecolor="white")
+    finally:
+        for m in signs:
+            m.set_visible(True)
+    data.seek(0)
+    return data
+
+
+def write_pdf(path, page, problem, lines, picture=None):
+    """
+    Writes the problem, the solution and the plot on A4 sheets.
+    page: the name of the page of the program;  picture: from plot_picture(), or None
+    """
+    from matplotlib import rc_context
+    from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.figure import Figure
+    from matplotlib.image import imread
+
+    width, height, margin, step = 595, 842, 50, 14      # in points, 72 for each inch
+    sheets, y = [], 0
+
+    def put(text, x=margin, fonts=("DejaVu Sans",), **look):     # matplotlib brings its fonts
+        sheets[-1].text(x / width, y / height, text, parse_math=False, family=list(fonts), **look)
+
+    def need(room):
+        """Starts a new sheet if this one has less room than that."""
+        nonlocal y
+        if not sheets or y - room < margin:
+            sheets.append(Figure(figsize=(width / 72, height / 72)))
+            y = height - margin
+
+    def heading(text, room):
+        nonlocal y
+        need(room + 2.6 * step)
+        y -= 2.2 * step
+        put(text, fontsize=14, color=BLUE, fontweight="bold")
+        y -= 0.4 * step
+
+    need(0)
+    put(f"Equation Solver  -  {page}", fontsize=9, color="#555")
+    put(time.strftime("%Y-%m-%d"), x=width - margin, fontsize=9, color="#555", ha="right")
+    for title, part in (("Problem", problem), ("Solution", lines)):
+        heading(title, 2 * step)
+        for line in "\n".join(part).strip("\n").split("\n"):
+            for row in textwrap.wrap(line, 82, subsequent_indent="    ") or [""]:
+                need(step)
+                y -= step
+                put(row, fontsize=10, fonts=("DejaVu Sans Mono", "DejaVu Sans"))
+    if picture:
+        pixels = imread(picture)[..., :3]
+        wide = width - 2 * margin
+        tall = min(wide * pixels.shape[0] / pixels.shape[1], height - 2 * margin - 3 * step)
+        left = y - margin - 3 * step                    # a little smaller may still fit
+        tall = left if 0.6 * tall < left < tall else tall
+        heading("Plot", tall)
+        wide = min(wide, tall * pixels.shape[1] / pixels.shape[0])
+        ax = sheets[-1].add_axes([(width - wide) / 2 / width, (y - tall) / height,
+                                  wide / width, tall / height])
+        ax.imshow(pixels, interpolation="none", aspect="auto")
+        ax.axis("off")
+    data = io.BytesIO()                                 # so no half file is left behind
+    with rc_context({"pdf.fonttype": 42}), PdfPages(
+            data, metadata={"Title": f"Solution - {page}", "Creator": "Equation Solver"}) as pdf:
+        for k, sheet in enumerate(sheets, 1):
+            if len(sheets) > 1:
+                sheet.text(0.5, 26 / height, f"{k} / {len(sheets)}", fontsize=9, color="#555",
+                           ha="center", family="DejaVu Sans")
+            pdf.savefig(sheet)
+    with open(path, "wb") as file:
+        file.write(data.getvalue())
+
+
+def open_file(path):
+    """Opens a file with the program that the computer uses for it."""
+    if sys.platform == "win32":
+        os.startfile(path)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
+
+
+# ---------------------------------------------------------------------------
+# Section 18: Graphical interface
 # ---------------------------------------------------------------------------
 EXAMPLES = {
     "Linear": "2x + 6 = 0",
@@ -9684,7 +9780,7 @@ EXAMPLES = {
 
 def main():
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import filedialog, messagebox, ttk
     from matplotlib.backends.backend_tkagg import (
         FigureCanvasTkAgg, NavigationToolbar2Tk)
     from matplotlib.figure import Figure
@@ -9877,8 +9973,12 @@ def main():
         boxes.columnconfigure((0, 1, 2), weight=1, uniform="q")
         tools.append((groups, first, second, boxes, {}))
 
-    button = ttk.Button(side, text="Solve and Plot  (Ctrl+Enter)")
-    button.pack(fill="x", pady=4, ipady=5)
+    row = ttk.Frame(side)
+    row.pack(fill="x", pady=4)
+    save = ttk.Button(row, text="Save as PDF", state="disabled")
+    save.pack(side="right", ipady=5, padx=(4, 0))
+    button = ttk.Button(row, text="Solve and Plot  (Ctrl+Enter)")
+    button.pack(side="left", fill="x", expand=True, ipady=5)
     frame = ttk.Frame(side)
     frame.pack(fill="both", expand=True, pady=(8, 0))
     bar = ttk.Scrollbar(frame)
@@ -9903,21 +10003,22 @@ def main():
     done = queue.Queue()
     waiting, opened = [], {0, ANY}
     asked = []                                      # the text and the lines that it needs
+    shown = {}                                      # what the PDF file will say
 
     def work(args):
         try:
             solver, *rest = args
-            done.put(solver(*rest))
+            done.put((*solver(*rest), True))
         except UserError as err:
             if isinstance(err, MissingValues):
                 asked[:] = rest[0], err.lines
-            done.put((str(err).split("\n"), None))
+            done.put((str(err).split("\n"), None, False))
         except Exception as err:
-            done.put((["Could not solve this.", f"{type(err).__name__}: {err}"], None))
+            done.put((["Could not solve this.", f"{type(err).__name__}: {err}"], None, False))
 
     def poll():
         try:
-            lines, plot = done.get_nowait()
+            lines, plot, solved = done.get_nowait()
         except queue.Empty:
             root.after(100, poll)
             return
@@ -9932,6 +10033,8 @@ def main():
             write(lines + ["", "Could not draw the plot.", str(err)])
             canvas.draw()
         button.config(state="normal")
+        shown["lines"] = lines
+        save.config(state="normal" if solved else "disabled")
         if asked:
             text, needed = asked
             asked.clear()
@@ -10082,6 +10185,7 @@ def main():
                 set_text(boxes[s], text)
             return
         write(lines)
+        shown.update(problem(), lines=lines)
         moving.update(moved=True, plot=plot, close=close,
                       natural=draw_plot(plot, moving["view"]))
         if h.name not in fig.handles:               # another box was changed to 3D
@@ -10181,6 +10285,53 @@ def main():
         return (solve_text, entry.get("1.0", "end"), {k: e.get() for k, e in known.items()},
                 user_range)
 
+    def problem():
+        """The page, and what stands in its boxes, for the PDF file."""
+        k = tabs.index("current")
+        if k in (0, ANY):
+            lines = get_text(any_box if k else entry).strip().split("\n")
+            lines += [f"{s} = {e.get()}" for s, e in known.items() if not k and e.get().strip()]
+            return {"page": tabs.tab(k, "text"), "problem": lines}
+        lists, boxes = {1: ([shape_box], geo_entries), 2: ([topic_box, formula_box], trig_entries),
+                        3: ([calc_box, rule_box], calc_entries), 4: ([phys_box], phys_entries),
+                        5: ([matrix_box], matrix_numbers)}.get(k) or (
+                            [tools[k - 6][2]], tools[k - 6][4])
+        lines = [q.get() for q in lists if q.get()]
+        for s, e in matrix_entries.items() if k == 5 else ():
+            if matrix_cells[s].winfo_manager():         # B is hidden if it is not needed
+                lines += [f"{s} =", *("    " + q for q in get_text(e).strip().split("\n"))]
+        for e in boxes.values():
+            if e.get().strip():                     # its name, and its letter if it has one
+                name, *letter = [q["text"] for q in e.master.winfo_children()
+                                 if q.winfo_class() == "TLabel"]
+                lines.append(f"{name}:  " + " ".join([*letter, e.get()]))
+        if k == 2 and boxes:
+            lines.append("Angles in " + ("degrees" if unit.get() == "deg" else "radians"))
+        return {"page": tabs.tab(k, "text"), "problem": lines}
+
+    def save_as():
+        """Asks for a name, and writes the solution that is on the screen."""
+        now, picture = dict(shown), plot_picture(fig) if fig.axes else None
+        path = filedialog.asksaveasfilename(
+            parent=root, title="Save the solution as PDF", initialfile="solution.pdf",
+            defaultextension=".pdf", filetypes=[("PDF file", "*.pdf")])
+        if not path:
+            return
+        try:
+            write_pdf(path, now["page"], now["problem"], now["lines"], picture)
+        except OSError as err:
+            messagebox.showerror("Save as PDF", f"Could not save this file:\n{path}\n\n"
+                                 f"{err.strerror}\n\nIf it is open in another program, close it "
+                                 "there, or choose another name.", parent=root)
+            return
+        if messagebox.askyesno("Save as PDF", f"The solution is saved in:\n{path}\n\n"
+                               "Do you want to open it now?", parent=root):
+            try:
+                open_file(path)
+            except OSError as err:
+                messagebox.showerror("Save as PDF", f"Could not open it: {err.strerror}\n"
+                                     f"The file is here:\n{path}", parent=root)
+
     def run(_event=None, quiet=False):
         root.after_idle(fit_page)
         if str(button["state"]) == "disabled":
@@ -10190,11 +10341,14 @@ def main():
             start(task(), quiet)
         except UserError as err:
             after.clear()
+            save.config(state="disabled")
             write([str(err)])
         return "break"
 
     def start(args, quiet=False):
         button.config(state="disabled")
+        save.config(state="disabled")
+        shown.update(problem())
         if not quiet:
             write(["Solving..."])
         threading.Thread(target=work, args=(args,), daemon=True).start()
@@ -10427,6 +10581,7 @@ def main():
         run()
 
     button.config(command=run)
+    save.config(command=save_as)
     combo.bind("<<ComboboxSelected>>", pick)
     shape_box.bind("<<ComboboxSelected>>", pick_shape)
     shape_box.set(next(iter(SHAPES)))

@@ -8,6 +8,8 @@ program with its own example, and compares the text with check_expected.gz.
 
   ✗  the topic crashed: the file, the line and the function are next to it
   ≠  the topic works, but its result is not the same as before
+  -  the topic has a saved result, but it is not in the program any more
+  +  the topic is new, so it has no saved result to compare with
 """
 import gzip
 import json
@@ -137,6 +139,11 @@ def main(files, save):
             if save:
                 expected[name] = results
             else:
+                if not bad:                         # a topic that crashed has no result either
+                    bad += [f"- {topic}\n     It is gone. If you removed it, use --save"
+                            for topic in old if topic not in results]
+                bad += [f"+ {topic}\n     It is new. If its result is right, use --save"
+                        for topic in results if topic not in old]
                 for topic, text in results.items():
                     if topic in old and not same(old[topic], text):
                         a, b = next((p, q) for p, q in zip([*old[topic].split("\n"), ""],

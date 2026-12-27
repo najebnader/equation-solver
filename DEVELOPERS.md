@@ -37,9 +37,10 @@ python equation_solver.py
 | `numerical.py` | التحليل العددي |
 | `vectors.py` | المتجهات |
 | `fifty_formulas.py` | صفحة الخمسين قانونًا: جدول القوانين ومحرك واحد يحلها كلها |
+| `formula_sheets.py` | صفحة جداول القوانين: عرض الجدول والبحث في كل الجداول |
 | `any_problem.py` | الصندوق الواحد لأي مسألة |
 
-**ملفات بيانات فقط** (بلا خطوات حل): `calculus_formulas.py` و `physics_topics.py` و `integrals_topics.py`
+**ملفات بيانات فقط** (بلا خطوات حل): `calculus_formulas.py` و `physics_topics.py` و `integrals_topics.py` و `sheet_data.py`
 
 **ملفات مشتركة** (تستعملها كل ملفات الحل):
 
@@ -51,6 +52,8 @@ python equation_solver.py
 | `background.py` | الحساب الرمزي البطيء في عملية منفصلة | sympy, multiprocessing |
 | `plotting.py` | الألوان والمحاور والأسهم | matplotlib |
 | `matrix_tools.py` | قراءة المصفوفات وكتابتها ورسمها | numpy |
+| `sheet_cards.py` | بطاقات جداول القوانين: نصها وترتيبها ورسمها | matplotlib |
+| `sheet_figures.py` | الأشكال التي على بطاقات الجداول | numpy |
 | `topics.py` | يجمع مواضيع الإحصاء والعددي والمتجهات | |
 | `pdf.py` | الحفظ بصيغة PDF | matplotlib |
 | `errors.py` | يحدد مكان الخطأ | |
@@ -116,6 +119,8 @@ python check.py calculus
 | عملية على المصفوفات | دالة `op_...` في `matrix_operations.py` وسطر في `OPERATIONS` |
 | مسألة فيزياء | سطور في `physics_topics.py` فقط |
 | قانون في صفحة 50 Formulas | سطران في الجدول `FORMULAS` في `fifty_formulas.py` |
+| قانون في صفحة Formula Sheets | سطر في البطاقة المناسبة في `sheet_data.py` |
+| جدول جديد في صفحة Formula Sheets | اسمه وبطاقاته في `SHEETS` في `sheet_data.py` |
 | صفحة كاملة | صنف في `gui/pages.py` واسمه في القائمة `PAGES` |
 
 كل دالة حل ترجع شيئين: `lines` وهي سطور الحل، و `plot` وهي دالة الرسم (أو `None`).

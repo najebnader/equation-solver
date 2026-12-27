@@ -13,6 +13,7 @@ from ..calculus import CALCULATORS, WIDE, calc_fields, formula_text, solve_calc
 from ..calculus_formulas import CALCULUS
 from ..equations import EXAMPLES, solve_text
 from ..fifty_formulas import ALL_FORMULAS, FORMULAS, formula_boxes, solve_formula
+from ..formula_sheets import find_laws, sheet_items, show_sheet
 from ..geometry import SHAPES, solve_geometry
 from ..integrals import PHYSICS_GROUPS, physical_boxes, solve_physical
 from ..integrals_topics import SYSTEMS
@@ -20,6 +21,7 @@ from ..matrix_operations import (
     ALL_OPERATIONS, MATRIX_GROUPS, operation_example, solve_operation)
 from ..matrix_types import ALL_TYPES, solve_matrix
 from ..reading import VARS, UserError, normalize
+from ..sheet_data import SHEETS
 from ..topics import ALL_TOOLS, TOOLS, TOOLS_WIDE, solve_tool
 from ..trigonometry import IDENTITIES, TRIG_TOPICS, solve_trig, trig_fields
 from ..formatting import trig_text
@@ -36,8 +38,9 @@ class Page:
     name    : the name in the menus
     groups  : the topics {group: topics}. The group "" has no arrow of its own in the menu
     solve   : the function that solves a topic:  solve(topic, {symbol: text})
+    colored : False for a page where one looks something up: nothing there is right or wrong
     """
-    name, groups, solve = "", {}, None
+    name, groups, solve, colored = "", {}, None, True
 
     def __init__(self, app):
         self.app = app
@@ -175,6 +178,9 @@ class Page:
     def inputs(self):
         """The boxes that the user can write in."""
         return [q for q in self.entries.values() if not isinstance(q, ttk.Combobox)]
+
+    def cleared(self):
+        """The button Clear has emptied the boxes, the result and the plot."""
 
     def problem(self):
         """What stands in the boxes, for the PDF file."""
@@ -436,6 +442,134 @@ class FiftyFormulas(Page):
         self.app.run()
 
 
+class FormulaSheets(Page):
+    """Sheets to look up a formula: a list of them, a search in all of them, their formulas."""
+    name, groups, colored = "Formula Sheets", {"": SHEETS}, False
+
+    def build(self):
+        self.label("Choose a sheet")
+        self.topics = self.choice(self.pick_topic, SHEETS, height=len(SHEETS))
+        self.label("Search in all the sheets, such as  volume  or  tan 2x")
+        self.words = tk.StringVar()
+        self.words.trace_add("write", self.find)
+        self.box = ttk.Entry(self.frame, textvariable=self.words, font=self.app.mono)
+        self.box.pack(fill="x", pady=(4, 6))
+        for key, step in (("<Down>", 1), ("<Up>", -1), ("<Return>", 0)):
+            self.box.bind(key, lambda _event, step=step: self.move(step))
+        row = ttk.Frame(self.frame)
+        row.pack(fill="x")
+        bar = ttk.Scrollbar(row)
+        bar.pack(side="right", fill="y")
+        self.list = tk.Listbox(row, height=9, font=self.app.font(11), activestyle="none",
+                               exportselection=False, yscrollcommand=bar.set)
+        self.list.pack(side="left", fill="both", expand=True)
+        bar.config(command=self.list.yview)
+        self.list.bind("<<ListboxSelect>>", self.pick_law)
+        for key in ("<Double-Button-1>", "<Return>"):
+            self.list.bind(key, self.use)
+        self.button = ttk.Button(self.frame, text="Open in the calculator  (double click)",
+                                 command=self.use)
+        self.button.pack(fill="x", pady=(6, 0))
+        self.laws = []                              # of each line: (sheet, card, law)
+
+    # ----- the list of the formulas -----
+    def fill_list(self, items):
+        """items: [(text, sheet, card, law)]"""
+        self.laws = [q[1:] for q in items]
+        self.list.delete(0, "end")
+        for k, (text, _, card, law) in enumerate(items):
+            self.list.insert("end", text)
+            if card is None or law is None:         # a title
+                self.list.itemconfig(k, foreground="#1f5fa8")
+        self.list.selection_set(0)
+        if not items:
+            self.list.insert("end", "Nothing found")
+        self.show_button()
+
+    def list_sheet(self):
+        sheet = self.topics.get()
+        self.fill_list([(text, sheet, card, law) for text, card, law in sheet_items(sheet)])
+
+    def find(self, *_):
+        """Lists what fits the typed words, in all the sheets."""
+        if self.words.get().strip():
+            self.fill_list(find_laws(self.words.get()))
+        elif self.topics.get():
+            self.list_sheet()
+
+    def chosen(self):
+        """The chosen line: (sheet, card, law). Without one it is the whole sheet."""
+        line = self.list.curselection()
+        return self.laws[line[0]] if line and self.laws else (self.topics.get(), None, None)
+
+    def move(self, step):
+        """The arrow keys in the search box choose a line of the list."""
+        if self.laws:
+            now = self.list.curselection()
+            line = min(max((now[0] if now else 0) + step, 0), len(self.laws) - 1)
+            self.list.selection_clear(0, "end")
+            self.list.selection_set(line)
+            self.list.see(line)
+            self.pick_law()
+        return "break"
+
+    # ----- what the user chooses -----
+    def pick_topic(self, _event=None):
+        """Shows a whole sheet, and lists its formulas."""
+        self.words.set("")                          # find() lists them
+        self.app.run()
+
+    cleared = pick_topic
+
+    def pick_law(self, _event=None):
+        self.topics.set(self.chosen()[0])
+        self.show_button()
+        self.app.run()
+
+    def show_button(self):
+        """The button is only for a formula that another page can solve."""
+        self.button.config(state="normal" if self.opens() else "disabled")
+
+    def opens(self):
+        """What solves the chosen formula, or None. The text in sheet_cards.py explains it."""
+        sheet, card, law = self.chosen()
+        if card is None:
+            return None
+        card = SHEETS[sheet][card]
+        return card.laws[law][2] if law is not None else card.opens or next(
+            (q[2] for q in card.laws if q[2]), None)
+
+    def use(self, _event=None):
+        """Opens the page that calculates with the chosen formula."""
+        app, opens = self.app, self.opens()
+        if isinstance(opens, str):
+            app.any_page.set_text(app.any_page.box, opens)
+            app.go(app.any_page)
+        elif opens:
+            name, topic, *formula = opens
+            page = app.named(name)
+            if formula:                             # so that go() lists its formulas anew
+                page.topics.set("")
+                app.hold = True                     # and solves only the wanted one
+            app.go(page, next(q for q, topics in page.groups.items() if topic in topics), topic)
+            if formula:
+                app.hold = False
+                page.formulas.current(IDENTITIES[topic].index(formula[0]))
+                page.pick_formula()
+        return "break"
+
+    # ----- what the window asks -----
+    def inputs(self):
+        return [self.box]
+
+    def problem(self):
+        sheet, card, _ = self.chosen()
+        return [sheet] if card is None else [sheet, SHEETS[sheet][card].title]
+
+    def task(self):
+        return show_sheet, *self.chosen()
+
+
 class AnyProblem(Page):
     """One box for everything, and buttons for the signs of a book."""
     name, all_examples = "Any Problem", ANY_EXAMPLES
@@ -507,4 +641,4 @@ class AnyProblem(Page):
 
 # The order of the pages. The last one stands first in the menus
 PAGES = [Equations, Geometry, Trigonometry, Calculus, Physics, Matrices, Statistics, Numerical,
-         Vectors, FiftyFormulas, AnyProblem]
+         Vectors, FiftyFormulas, FormulaSheets, AnyProblem]

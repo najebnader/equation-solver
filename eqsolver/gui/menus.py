@@ -11,7 +11,7 @@ from .license_window import show_license
 from .pages import get_text
 from .settings import CHOICES, SETTINGS_ORDER, SWITCHES
 
-VERSION, VERSION_DATE = "27", "December 2026"
+VERSION, VERSION_DATE = "28", "December 2026"
 PROJECT = "https://github.com/najebnader/equation-solver"
 EDIT_KEYS = {"z": "<<Undo>>", "x": "<<Cut>>", "c": "<<Copy>>", "v": "<<Paste>>",
              "a": "<<SelectAll>>"}
@@ -46,7 +46,8 @@ class Menus:
         add("Edit", [edit[0], None, *edit[1:], None,
                      ("Copy the solution", "", lambda: (
                          self.root.clipboard_clear(), self.root.clipboard_append(
-                             get_text(app.output).strip())))])
+                             get_text(app.output).strip()))),
+                     None, ("Find a formula...", "Ctrl+F", app.open_sheets)])
         bar.add_cascade(label="Problems", menu=self.page_list(bar), underline=0)
         more = add("Settings", [("Colors...", "", settings.color_window), None])
         for name in SETTINGS_ORDER:
@@ -116,12 +117,12 @@ class Menus:
         box.event_generate(sign)
 
     def shortcut(self, event):
-        """Ctrl+S and Ctrl+N. Also Ctrl+C and the like while the keyboard writes Arabic."""
+        """Ctrl+S, Ctrl+N and Ctrl+F. Also Ctrl+C and the like while the keyboard writes Arabic."""
         key = event.keysym.lower()
         if sys.platform == "win32" and event.state & 0x20000:
             return                                  # AltGr writes signs on some keyboards
         if not (len(key) == 1 and key.isascii()) and sys.platform == "win32" \
-                and chr(event.keycode) in "ACNSVXZ":
+                and chr(event.keycode) in "ACFNSVXZ":
             key = chr(event.keycode).lower()        # the place of the key, not its letter
             if key in EDIT_KEYS:
                 self.edit(EDIT_KEYS[key])
@@ -129,6 +130,8 @@ class Menus:
             self.app.save.invoke()
         elif key == "n":
             self.app.clear_page()
+        elif key == "f":
+            self.app.open_sheets()
 
     # ----- the menus File and Help -----
     def leave(self):

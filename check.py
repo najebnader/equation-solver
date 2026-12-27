@@ -22,14 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECTED = os.path.join(HERE, "check_expected.gz")
 FILES = ["equations", "geometry", "trigonometry", "calculus", "calculus_formulas", "physics",
          "integrals", "matrix_types", "matrix_operations", "stats", "numerical", "vectors",
-         "fifty_formulas", "any_problem"]
+         "fifty_formulas", "formula_sheets", "any_problem"]
 
 
 def topics(file):
     """The topics of a file with their examples:  (name, function, value, value...)"""
     from eqsolver import (
-        any_problem, calculus, equations, fifty_formulas, geometry, integrals, matrix_operations,
-        matrix_types, topics, trigonometry)
+        any_problem, calculus, equations, fifty_formulas, formula_sheets, geometry, integrals,
+        matrix_operations, matrix_types, topics, trigonometry)
     example = lambda fields: {s: value for s, _, value in fields}
     if file == "equations":
         return [(k, equations.solve_text, v) for k, v in equations.EXAMPLES.items()]
@@ -66,6 +66,16 @@ def topics(file):
             back = {**boxes, first: "", last: "0.5" if k.startswith("49") else "7"}
             found += [(k, solve, k, boxes), (f"{k}, backwards", solve, k, back)]
         return found
+    if file == "formula_sheets":                    # each sheet, each card, and their examples
+        found, solve = [], {}
+        for sheet, cards in formula_sheets.SHEETS.items():
+            found += [(sheet, formula_sheets.show_sheet, sheet)]
+            for k, card in enumerate(cards):
+                found.append((f"{sheet}: {card.title}", formula_sheets.show_sheet, sheet, k,
+                              0 if card.laws else None))
+                solve.update({f"Example: {q}": (any_problem.solve_any, q) for q in (
+                    card.opens, *(law[2] for law in card.laws)) if isinstance(q, str)})
+        return found + [(k, *q) for k, q in solve.items()]
     if file == "any_problem":
         return [(k, any_problem.solve_any, v) for k, v in any_problem.ANY_EXAMPLES.items()]
     page = {"stats": "Statistics and Probability", "numerical": "Numerical Analysis",

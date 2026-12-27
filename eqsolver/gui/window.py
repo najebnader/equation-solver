@@ -87,6 +87,8 @@ class Window:
         row.pack(fill="x", pady=(0, 6))
         ttk.Button(row, text="Colors", width=7, command=self.settings.color_window).pack(
             side="right", fill="y", padx=(4, 0))
+        ttk.Button(row, text="Formulas", width=9, command=self.open_sheets).pack(
+            side="right", fill="y", padx=(4, 0))
         chooser = ttk.Menubutton(row, textvariable=self.page_name, style="Page.TMenubutton")
         chooser.pack(side="left", fill="x", expand=True)
         self.tabs = ttk.Notebook(side, style="Pages.TNotebook")
@@ -124,6 +126,16 @@ class Window:
     def page(self):
         """The open page."""
         return self.pages[self.tabs.index("current")]
+
+    def named(self, name):
+        return next(page for page in self.pages if page.name == name)
+
+    def open_sheets(self):
+        """The button Formulas: from any page to the search, and what was open there stays."""
+        page = self.named("Formula Sheets")
+        self.tabs.select(page.frame)
+        page.box.focus_set()
+        page.box.selection_range(0, "end")
 
     def go(self, page, group="", topic=""):
         """Opens a page, and one of its topics: what the menu Problems does."""
@@ -178,6 +190,7 @@ class Window:
         self.area.draw(None)
         if boxes:
             boxes[0].focus_set()
+        self.page.cleared()
 
     def enter_key(self, event):
         if self.settings.get("enter") and event.widget in self.page.inputs():
@@ -267,7 +280,8 @@ class Window:
             return
         # with empty boxes the text only says what to type, so nothing is wrong yet
         typed = any(get_text(q).strip() for q in self.page.inputs() if q.winfo_ismapped())
-        self.write(lines, "good" if solved else "bad" if typed else "")
+        self.write(lines, "" if not self.page.colored else "good" if solved
+                   else "bad" if typed else "")
         self.plot, area = plot, self.area
         area.moving.clear()
         area.page, view, area.next_view = self.page, area.next_view, None

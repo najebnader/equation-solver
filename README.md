@@ -29,6 +29,7 @@ the file has no paid certificate.
 | Numerical | root finding, interpolation, integration, differential equations |
 | Vectors | products, lines and planes, gradient, divergence and curl |
 | 50 Formulas | areas, solids, lines, sums, money and physics: leave any value of a formula empty, and the program finds it |
+| Formula Sheets | 20 sheets to look up a formula, an area or a volume, with a search in all of them |
 
 ![A system of three equations in space](docs/system3d.png)
 
@@ -37,8 +38,8 @@ the file has no paid certificate.
 | Menu | What it does |
 | --- | --- |
 | File | a new problem, save as PDF, exit |
-| Edit | undo, cut, copy, paste, select all, copy the solution |
-| Problems | the eleven pages. The arrow next to a page opens its topics, such as *Calculus > Formulas > Integration rules*. The button with the name of the page opens the same list |
+| Edit | undo, cut, copy, paste, select all, copy the solution, find a formula |
+| Problems | the twelve pages. The arrow next to a page opens its topics, such as *Calculus > Formulas > Integration rules*. The button with the name of the page opens the same list |
 | Settings | colors, size of the text, font, number of digits, degrees or radians, the plot (thickness, grid, names of the curves), the PDF (paper, date, plot), the page and the window at the start, and more |
 | Help | about the program, its version, and this page |
 
@@ -53,6 +54,15 @@ colors of the curves. It also has ready sets, such as a dark one and one for col
 ![A correct result in green and a wrong one in red](docs/right_wrong.png)
 
 ![The window Colors](docs/colors.png)
+
+## Looking up a formula
+
+The button **Formulas** (Ctrl+F) opens the formula sheets from any page: algebra, geometry,
+trigonometry, calculus, physics, matrices, statistics, amplifiers and networks. Choose a sheet
+from the list, or type a word such as `volume` or `tan 2x`. Arabic words such as `حجم الكرة`
+work too. A double click on a formula opens the page that calculates with it.
+
+![The sheet with the formulas of geometry](docs/formula_sheets.png)
 
 ## Moving things with the mouse
 

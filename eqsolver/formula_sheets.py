@@ -38,62 +38,10 @@ def sheet_items(sheet):
     return items
 
 
-# Some words for the search in Arabic, without the article
-ARABIC = dict(line.split(" ", 1) for line in """\
-مساحه area
-حجم volume
-محيط perimeter circumference
-سطح surface
-دائره circle
-كره sphere
-مثلث triangle
-قائم right
-فيثاغورس pythagorean
-مربع square
-مستطيل rectangle
-مكعب cube
-مخروط cone
-اسطوانه cylinder
-متوازي parallelogram
-منحرف trapezoid
-زاويه angle
-مسافه distance
-ميل slope
-منتصف midpoint
-مستقيم line
-مشتقه derivative
-تفاضل derivative
-تكامل integral
-نهايه limit
-مجموع sum
-جيب sin
-قاطع sec
-ظل tan
-مصفوفه matrix
-محدد determinant
-متوسط mean average
-وسيط median
-منوال mode
-تباين variance
-احتمال probability
-قسمه divisible
-صاروخ rocket
-مكبر amplifier
-شبكه network
-كتله mass
-شغل work
-شحنه charge
-تيار current
-""".strip().split("\n"))
-
-
 def search_text(text):
     """The same letters for everything that can be typed in more than one way."""
     text = text.casefold().replace("cosec", "csc")
-    for old, new in {"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي", "جيب التمام": "cos",
-                     "جيب تمام": "cos", "ظل التمام": "cot", "ظل تمام": "cot",
-                     "متوازي المستطيلات": "solid", "متوازي مستطيلات": "solid", "²": "^2", "³": "^3",
-                     "π": "pi", "√": "sqrt", "·": "*"}.items():
+    for old, new in {"²": "^2", "³": "^3", "π": "pi", "√": "sqrt", "·": "*"}.items():
         text = text.replace(old, new)
     return text
 
@@ -105,12 +53,9 @@ def find_laws(text):
     """
     wanted = []
     for word in search_text(text).split():
-        words = ARABIC.get(word) or ARABIC.get(re.sub("^و?ال(?=..)", "", word)) or word
-        if words == word and "ء" <= word[0] <= "ي":
-            continue                                # an unknown Arabic word, such as  قانون
         # from the start of a word, so that  tan  does not find  distance
-        wanted.append(re.compile("|".join(("(?<![a-z])" if q[0].isalpha() else "") + re.escape(q)
-                                          for q in words.split())))
+        start = "(?<![a-z])" if word[0].isalpha() else ""
+        wanted.append(re.compile(start + re.escape(word)))
 
     def fits(text):
         text = search_text(text)

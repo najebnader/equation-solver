@@ -59,8 +59,8 @@ colors of the curves. It also has ready sets, such as a dark one and one for col
 
 The button **Formulas** (Ctrl+F) opens the formula sheets from any page: algebra, geometry,
 trigonometry, calculus, physics, matrices, statistics, amplifiers and networks. Choose a sheet
-from the list, or type a word such as `volume` or `tan 2x`. Arabic words such as `حجم الكرة`
-work too. A double click on a formula opens the page that calculates with it.
+from the list, or type a word such as `volume` or `tan 2x`. A double click on a formula opens
+the page that calculates with it.
 
 ![The sheet with the formulas of geometry](docs/formula_sheets.png)
 
@@ -140,8 +140,8 @@ moved a point. The button works on all the pages.
 ## The code
 
 `equation_solver.py` only starts the program. Each topic has its own file in the folder
-`eqsolver`, and the window is in `eqsolver/gui`. [DEVELOPERS.md](DEVELOPERS.md) (in Arabic) says
-which file has what and how to add a topic.
+`eqsolver`, and the window is in `eqsolver/gui`. [DEVELOPERS.md](DEVELOPERS.md) says which
+file has what and how to add a topic.
 
 If something goes wrong, the program shows the file, the line and the function. After a change in
 the code, this solves and draws every topic with its example and compares the results with the

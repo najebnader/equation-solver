@@ -1,10 +1,6 @@
-<div dir="rtl">
+# Developer guide: Equation Solver
 
-# دليل المبرمج: برنامج حل المعادلات (Equation Solver)
-
-## التشغيل
-
-</div>
+## Running the program
 
 ```bash
 pip install -r requirements.txt
@@ -14,155 +10,131 @@ pip install -r requirements.txt
 python equation_solver.py
 ```
 
-<div dir="rtl">
+## Where is everything?
 
-## أين أجد كل شيء؟
+All the files are in the folder `eqsolver`, and the first line of each file says what it does.
 
-الملفات كلها في المجلد `eqsolver`، وأول سطر في كل ملف يشرح عمله.
+**Files that solve** (one file for each topic):
 
-**ملفات الحل** (كل موضوع في ملف):
-
-| الملف | عمله |
+| File | What it does |
 |---|---|
-| `equations.py` | معادلة واحدة، وعدة مجاهيل، وأنظمة المعادلات |
-| `differential.py` | المعادلات التفاضلية |
-| `geometry.py` | الأشكال الهندسية |
-| `trigonometry.py` | المثلثات والمتطابقات |
-| `calculus.py` | النهايات والمشتقات والتكاملات والمتسلسلات |
-| `physics.py` | تكاملات الفيزياء البسيطة |
-| `integrals.py` | التكاملات الثلاثون: زمن ومسار وسطح وحجم |
-| `matrix_types.py` | أنواع المصفوفات |
-| `matrix_operations.py` | العمليات على المصفوفات |
-| `stats.py` | الإحصاء والاحتمالات |
-| `numerical.py` | التحليل العددي |
-| `vectors.py` | المتجهات |
-| `fifty_formulas.py` | صفحة الخمسين قانونًا: جدول القوانين ومحرك واحد يحلها كلها |
-| `formula_sheets.py` | صفحة جداول القوانين: عرض الجدول والبحث في كل الجداول |
-| `any_problem.py` | الصندوق الواحد لأي مسألة |
+| `equations.py` | One equation, several unknowns, and systems of equations |
+| `differential.py` | Differential equations |
+| `geometry.py` | Geometric shapes |
+| `trigonometry.py` | Triangles and identities |
+| `calculus.py` | Limits, derivatives, integrals and series |
+| `physics.py` | The simple physics integrals |
+| `integrals.py` | The thirty integrals: time, path, surface and volume |
+| `matrix_types.py` | Types of matrices |
+| `matrix_operations.py` | Operations with matrices |
+| `stats.py` | Statistics and probability |
+| `numerical.py` | Numerical analysis |
+| `vectors.py` | Vectors |
+| `fifty_formulas.py` | The page 50 Formulas: the table of formulas and one solver for all of them |
+| `formula_sheets.py` | The page Formula Sheets: shows a sheet and searches in all the sheets |
+| `any_problem.py` | The one box for any problem |
 
-**ملفات بيانات فقط** (بلا خطوات حل): `calculus_formulas.py` و `physics_topics.py` و `integrals_topics.py` و `sheet_data.py`
+**Files with data only** (no solution steps): `calculus_formulas.py`, `physics_topics.py`, `integrals_topics.py` and `sheet_data.py`
 
-**ملفات مشتركة** (تستعملها كل ملفات الحل):
+**Shared files** (used by all the files that solve):
 
-| الملف | عمله | المكتبة |
+| File | What it does | Library |
 |---|---|---|
-| `reading.py` | قراءة ما يكتبه المستخدم | sympy |
-| `formatting.py` | تحويل الأرقام والصيغ إلى نص | sympy |
-| `numeric.py` | الحساب العددي السريع | numpy |
-| `background.py` | الحساب الرمزي البطيء في عملية منفصلة | sympy, multiprocessing |
-| `plotting.py` | الألوان والمحاور والأسهم | matplotlib |
-| `matrix_tools.py` | قراءة المصفوفات وكتابتها ورسمها | numpy |
-| `sheet_cards.py` | بطاقات جداول القوانين: نصها وترتيبها ورسمها | matplotlib |
-| `sheet_figures.py` | الأشكال التي على بطاقات الجداول | numpy |
-| `topics.py` | يجمع مواضيع الإحصاء والعددي والمتجهات | |
-| `pdf.py` | الحفظ بصيغة PDF | matplotlib |
-| `errors.py` | يحدد مكان الخطأ | |
-| `licensing.py` | الفترة التجريبية ومفتاح الترخيص | cryptography |
+| `reading.py` | Reads what the user types | sympy |
+| `formatting.py` | Turns numbers and formulas into text | sympy |
+| `numeric.py` | Fast calculation with numbers | numpy |
+| `background.py` | Slow symbolic calculation in a separate process | sympy, multiprocessing |
+| `plotting.py` | Colors, axes and arrows | matplotlib |
+| `matrix_tools.py` | Reads, writes and draws matrices | numpy |
+| `sheet_cards.py` | The cards of the formula sheets: their text, layout and drawing | matplotlib |
+| `sheet_figures.py` | The figures on the cards of the sheets | numpy |
+| `topics.py` | Collects the topics of statistics, numerical analysis and vectors | |
+| `pdf.py` | Saves as PDF | matplotlib |
+| `errors.py` | Finds the place of an error | |
+| `licensing.py` | The trial period and the license key | cryptography |
 
-**النافذة** في المجلد `gui`، وهو الوحيد الذي يستعمل tkinter:
+**The window** is in the folder `gui`, the only one that uses tkinter:
 
-| الملف | عمله |
+| File | What it does |
 |---|---|
-| `window.py` | النافذة وزر الحل |
-| `pages.py` | صفحات البرنامج، كل صفحة صنف (class) واحد |
-| `plot_area.py` | الرسم وتحريك الأسهم بالفأرة |
-| `menus.py` | القوائم والحفظ |
-| `settings.py` | الإعدادات والألوان |
-| `license_window.py` | نافذة الترخيص، وتظهر في نسخة البيع فقط |
+| `window.py` | The window and the solve button |
+| `pages.py` | The pages of the program, one class for each page |
+| `plot_area.py` | The plot, and moving the arrows with the mouse |
+| `menus.py` | The menus and saving |
+| `settings.py` | The settings and the colors |
+| `license_window.py` | The license window, only in the version for sale |
 
-## كيف أكتشف الخطأ؟
+## How do I find an error?
 
-**1. من البرنامج نفسه:** إذا حدث خطأ يظهر مكانه في مربع الحل، مثل:
-
-</div>
+**1. In the program itself:** when an error happens, its place is shown in the solution box, for example:
 
 ```
 ZeroDivisionError: division by zero
 Place:  calculus.py, line 64, in best_value
 ```
 
-<div dir="rtl">
+The full report is saved in the file `equation_solver_errors.txt` in the user's home folder.
 
-والتقرير الكامل يُحفظ في الملف `equation_solver_errors.txt` داخل مجلد المستخدم.
-
-**2. بأمر واحد بعد كل تعديل:** يحل كل المواضيع ويرسمها ويقارنها بالنتائج الصحيحة المحفوظة.
-
-</div>
+**2. With one command after every change:** it solves and draws every topic, and compares the results with the correct ones that are saved.
 
 ```bash
 python check.py
 ```
 
-<div dir="rtl">
-
-ولفحص ملف واحد فقط:
-
-</div>
+To check only one file:
 
 ```bash
 python check.py calculus
 ```
 
-<div dir="rtl">
+- The sign `✗` means that the topic crashed. The file and the line number are next to it.
+- The sign `≠` means that the result is not the same as before.
+- The sign `-` means that a topic with a saved result is not in the program any more.
+- The sign `+` means that the topic is new and has no saved result. Look at its result before you save it.
+- If you made the change on purpose, save the new results with `python check.py --save`.
 
-- العلامة `✗` تعني أن الموضوع توقف، ومعها اسم الملف ورقم السطر.
-- العلامة `≠` تعني أن النتيجة تغيرت عن السابق.
-- العلامة `-` تعني أن موضوعًا له نتيجة محفوظة اختفى من البرنامج.
-- العلامة `+` تعني أن الموضوع جديد وليست له نتيجة محفوظة. راجع نتيجته قبل أن تحفظها.
-- إذا كان التغيير مقصودًا فاحفظ النتائج الجديدة بالأمر `python check.py --save`.
+## How do I add something new?
 
-## كيف أضيف شيئًا جديدًا؟
-
-| أريد إضافة | ماذا أفعل |
+| I want to add | What to do |
 |---|---|
-| موضوع في الإحصاء | دالة `st_...` في `stats.py` وسطر في الجدول `STATISTICS` |
-| موضوع في التحليل العددي | دالة `nu_...` في `numerical.py` وسطر في `NUMERICAL` |
-| موضوع في المتجهات | دالة `ve_...` في `vectors.py` وسطر في `VECTORS` |
-| عملية على المصفوفات | دالة `op_...` في `matrix_operations.py` وسطر في `OPERATIONS` |
-| مسألة فيزياء | سطور في `physics_topics.py` فقط |
-| قانون في صفحة 50 Formulas | سطران في الجدول `FORMULAS` في `fifty_formulas.py` |
-| قانون في صفحة Formula Sheets | سطر في البطاقة المناسبة في `sheet_data.py` |
-| جدول جديد في صفحة Formula Sheets | اسمه وبطاقاته في `SHEETS` في `sheet_data.py` |
-| صفحة كاملة | صنف في `gui/pages.py` واسمه في القائمة `PAGES` |
+| A topic in statistics | A function `st_...` in `stats.py` and a line in the table `STATISTICS` |
+| A topic in numerical analysis | A function `nu_...` in `numerical.py` and a line in `NUMERICAL` |
+| A topic in vectors | A function `ve_...` in `vectors.py` and a line in `VECTORS` |
+| An operation with matrices | A function `op_...` in `matrix_operations.py` and a line in `OPERATIONS` |
+| A physics problem | Only lines in `physics_topics.py` |
+| A formula on the page 50 Formulas | Two lines in the table `FORMULAS` in `fifty_formulas.py` |
+| A formula on the page Formula Sheets | A line in the right card in `sheet_data.py` |
+| A new sheet on the page Formula Sheets | Its name and its cards in `SHEETS` in `sheet_data.py` |
+| A whole page | A class in `gui/pages.py` and its name in the list `PAGES` |
 
-كل دالة حل ترجع شيئين: `lines` وهي سطور الحل، و `plot` وهي دالة الرسم (أو `None`).
+Every function that solves returns two things: `lines`, the lines of the solution, and `plot`, the function that draws (or `None`).
 
-للرسم اكتب اللون هكذا `INK.BLUE`، لأن المستخدم يستطيع تغيير الألوان.
+In a plot, write a color as `INK.BLUE`, because the user can change the colors.
 
-## بيع البرنامج
+## Selling the program
 
-الأداة `seller.py` تصنع برنامجين لا يحتاجان إلى Python:
+The tool `seller.py` makes two programs that do not need Python:
 
-| البرنامج | عمله |
+| Program | What it does |
 |---|---|
-| `EquationSolver_Trial.exe` | برخصة: يعمل كاملًا عدة أيام، ثم يتوقف عن الحل حتى يكتب المشتري مفتاحه |
-| `EquationSolver_Full.exe` | من دون رخصة: يعمل دائمًا عند كل من يملك الملف |
+| `EquationSolver_Trial.exe` | With a license: everything works for some days, then it stops solving until the buyer types a key |
+| `EquationSolver_Full.exe` | Without a license: it always works for everyone who has the file |
 
-وتشغيل البرنامج من ملفات الكود لا يطلب ترخيصًا أبدًا.
+Running the program from the code never asks for a license.
 
-**1. صنع البرنامجين (على ويندوز):** يسألك أول مرة كيف يتواصل معك المشتري، وكم يومًا التجربة، ثم يضعهما في المجلد `dist`.
-
-</div>
+**1. Making the two programs (on Windows):** the first time, it asks how the buyer can contact you and how many days the trial lasts. Then it puts both programs in the folder `dist`.
 
 ```bash
 python seller.py build
 ```
 
-<div dir="rtl">
-
-**2. صنع مفتاح لمشترٍ:** يرسل لك المشتري رمز جهازه من القائمة Help ثم License، فتكتبه هنا مع اسمه.
-
-</div>
+**2. Making a key for a buyer:** the buyer sends you the code of their computer from the menu Help, then License. Type it here with their name.
 
 ```bash
 python seller.py key
 ```
 
-<div dir="rtl">
-
-- **المفتاح السري وقائمة المبيعات** في المجلد `EquationSolverSeller` داخل مجلد المستخدم. احتفظ بنسخة منه ولا تعطه لأحد: من يملكه يصنع مفاتيح، ومن دونه لا تستطيع صنع مفاتيح لما بعته.
-- كل مفتاح يعمل على جهاز واحد فقط.
-- لتغيير وسيلة التواصل أو عدد الأيام عدّل `eqsolver/seller.json` ثم اصنع البرنامج من جديد.
-- اتفاقية الاستخدام في `EULA.txt`.
-
-</div>
+- **The private key and the list of sales** are in the folder `EquationSolverSeller` in your home folder. Keep a copy of it and do not give it to anyone: whoever has it can make keys, and without it you cannot make keys for what you have sold.
+- Each key works on one computer only.
+- To change the contact or the number of days, edit `eqsolver/seller.json` and make the program again.
+- The license agreement is in `EULA.txt`.
